@@ -1,0 +1,8 @@
+# Everything is owned by the maintainer. The sensitive paths are listed on their own so
+# that, when more owners join, review of CI and platform changes cannot be dropped by accident.
+*                  @shravanbotuku
+/.github/          @shravanbotuku
+/root/             @shravanbotuku
+/projects/         @shravanbotuku
+/policies/         @shravanbotuku
+/platform/         @shravanbotuku

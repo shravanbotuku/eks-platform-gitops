@@ -1,0 +1,11 @@
+extends: default
+rules:
+  line-length: {max: 160}
+  document-start: disable
+  comments: {min-spaces-from-content: 1}
+  truthy: {check-keys: false}
+ignore: |
+  # Helm templates contain {{ }} and are not valid YAML until rendered; helm lint and kubeconform check them.
+  templates/
+  charts/*/charts/
+  platform/*/charts/
