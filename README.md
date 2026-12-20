@@ -1,0 +1,44 @@
+# eks-platform-gitops
+
+> Work in progress. The repository has just been set up; the platform services below are not built yet.
+> Nothing here is a measured result yet.
+
+Platform services, policies and tenancy for a multi-team EKS platform, deployed by ArgoCD. This is the second
+repo of a three-repo project:
+
+| Repo | Layer |
+|---|---|
+| `eks-platform-infra` | Cloud and cluster: network, EKS, nodes, identity, ArgoCD bootstrap |
+| `eks-platform-gitops` (this repo) | Platform services, policies, tenancy, ArgoCD ApplicationSets |
+| `eks-platform-apps` | Demo applications, image pipeline, per-environment settings |
+
+ArgoCD, installed by the infra repo, watches this repo and keeps the cluster in line with it. The repo holds no
+account, cluster or network identifiers: the infra repo passes those in as Helm values to the root chart.
+
+## Planned layout
+
+```
+root/                 root app: one ArgoCD Application per platform service
+projects/             platform AppProject
+platform/<service>/   values for each service; charts come from upstream at a pinned version
+platform/config/      NodePools, EC2NodeClass, StorageClasses, IngressClasses, ClusterSecretStore
+policies/             Kyverno ClusterPolicies and CLI tests
+charts/tenant/        namespace bundle: labels, quota, LimitRange, NetworkPolicy, RBAC
+charts/app/           golden-path application chart
+tenants/              one onboarding file per app, with a JSON schema
+tenantsets/           ApplicationSets over tenants/
+docs/                 onboarding guide
+```
+
+## Checks on every pull request
+
+- `yamllint` on all YAML
+- `helm lint` and `kubeconform` on every chart, rendered
+- `gitleaks` for secrets
+- `actionlint` and `zizmor` on the workflow files
+
+All GitHub Actions are pinned to a full commit SHA.
+
+## License
+
+MIT

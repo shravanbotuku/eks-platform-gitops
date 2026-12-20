@@ -1,0 +1,19 @@
+# Dependabot keeps pinned dependencies current.
+# Helm chart dependencies get their own entries in the pull requests that add them.
+version: 2
+updates:
+  # GitHub Actions are pinned to commit SHAs; Dependabot bumps the SHA
+  # and the version comment together.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    # Wait a week after a release before proposing it, so a compromised
+    # release is more likely to be caught and pulled before we pin it.
+    cooldown:
+      default-days: 7
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
