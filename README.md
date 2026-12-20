@@ -34,10 +34,10 @@ docs/                 onboarding guide
 
 - `yamllint` on all YAML
 - `helm lint` and `kubeconform` on every chart, rendered
-- `gitleaks` for secrets
+- `gitleaks` for secrets, with an extra rule that blocks AWS account IDs
 - `actionlint` and `zizmor` on the workflow files
 
-All GitHub Actions are pinned to a full commit SHA.
+All GitHub Actions are pinned to a full commit SHA. Repository settings are listed in [docs/repo-settings.md](docs/repo-settings.md).
 
 ## License
 
