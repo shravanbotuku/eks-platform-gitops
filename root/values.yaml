@@ -1,0 +1,9 @@
+# The infra repo's root Application passes these six values in (terraform/argocd).
+# They are left empty here on purpose: this public repo holds no cluster, network
+# or account identifiers. values.schema.json rejects a render that misses one.
+environment: ""
+region: ""
+clusterName: ""
+vpcId: ""
+karpenterNodeRole: ""
+karpenterInterruptionQueue: ""

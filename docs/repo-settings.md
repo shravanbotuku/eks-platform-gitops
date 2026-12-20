@@ -41,6 +41,7 @@ gh api -X PUT repos/OWNER/REPO/automated-security-fixes
 ## Actions
 
 Selected actions only, full-SHA pinning required, read-only default token, workflows cannot approve PRs.
+Run them in this order: the allow list can only be set once the mode is `selected` (GitHub answers 409 otherwise).
 
 ```bash
 gh api -X PUT repos/OWNER/REPO/actions/permissions \
@@ -64,6 +65,7 @@ Each time a workflow adds a new third-party action, add it to the allow list abo
 
 ## Branch ruleset for `main`
 
-Create it only after the first CI run, so the required check names exist. Rules: block deletion, block force
-push, pull request required, required status checks (`yamllint`, `charts`, `gitleaks`, `actionlint`, `zizmor`),
-signed commits, linear history. Use Settings, Rules, New branch ruleset, target `main`, enforcement Active.
+Active, with no bypass actors: block deletion, block force push, linear history, signed commits, pull request
+required (squash only, no approval needed, as there is one maintainer), and the required status checks
+`yamllint`, `charts`, `gitleaks`, `actionlint` and `zizmor`, up to date with `main`. Created with
+`gh api -X POST repos/OWNER/REPO/rulesets` once CI had run, so the check names existed.

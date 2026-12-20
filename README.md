@@ -1,6 +1,6 @@
 # eks-platform-gitops
 
-> Work in progress. The repository has just been set up; the platform services below are not built yet.
+> Work in progress. The root chart and Karpenter are written but not yet synced to a cluster.
 > Nothing here is a measured result yet.
 
 Platform services, policies and tenancy for a multi-team EKS platform, deployed by ArgoCD. This is the second
@@ -12,10 +12,11 @@ repo of a three-repo project:
 | `eks-platform-gitops` (this repo) | Platform services, policies, tenancy, ArgoCD ApplicationSets |
 | `eks-platform-apps` | Demo applications, image pipeline, per-environment settings |
 
-ArgoCD, installed by the infra repo, watches this repo and keeps the cluster in line with it. The repo holds no
-account, cluster or network identifiers: the infra repo passes those in as Helm values to the root chart.
+ArgoCD, installed by the infra repo, watches this repo and keeps the cluster in line with it. How that works
+is in [docs/platform.md](docs/platform.md). The repo holds no account, cluster or network identifiers: the
+infra repo passes those in as Helm values to the root chart.
 
-## Planned layout
+## Layout (planned parts not built yet)
 
 ```
 root/                 root app: one ArgoCD Application per platform service

@@ -1,0 +1,30 @@
+# Cluster-wide settings that need the CRDs of earlier waves. For now: the Karpenter
+# NodePool and EC2NodeClass. Wave 3, after Karpenter (wave 0) has installed its CRDs.
+#
+# With the deletion finalizer, removing this Application deletes the NodePool, and
+# Karpenter (still running, it has no finalizer) drains and terminates its nodes.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-config
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  source:
+    repoURL: {{ include "root.repoURL" . }}
+    targetRevision: {{ include "root.revision" . }}
+    path: platform/config
+    helm:
+      valuesObject:
+        environment: {{ .Values.environment | quote }}
+        clusterName: {{ .Values.clusterName | quote }}
+        karpenterNodeRole: {{ .Values.karpenterNodeRole | quote }}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    {{- include "root.syncPolicy" . | nindent 4 }}

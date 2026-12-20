@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Values the infra repo passes to the root chart",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["environment", "region", "clusterName", "vpcId", "karpenterNodeRole", "karpenterInterruptionQueue"],
+  "properties": {
+    "environment": {"type": "string", "enum": ["dev", "qa", "prod"]},
+    "region": {"type": "string", "pattern": "^[a-z]{2}(-[a-z]+)+-[0-9]$"},
+    "clusterName": {"type": "string", "minLength": 1},
+    "vpcId": {"type": "string", "pattern": "^vpc-[0-9a-f]+$"},
+    "karpenterNodeRole": {"type": "string", "minLength": 1},
+    "karpenterInterruptionQueue": {"type": "string", "minLength": 1}
+  }
+}

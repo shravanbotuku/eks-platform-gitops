@@ -1,0 +1,4 @@
+# Made-up values so CI can render the chart. Not a real cluster.
+environment: dev
+clusterName: platform-ci
+karpenterNodeRole: platform-ci-karpenter-node

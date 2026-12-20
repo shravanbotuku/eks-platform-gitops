@@ -1,0 +1,23 @@
+# The platform project: what platform Applications may deploy, from where, to where.
+# Tenant teams get their own, much narrower projects later (charts/tenant).
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Platform services, run by the platform team.
+  # Only these sources. Each new upstream chart is added here in the PR that uses it.
+  sourceRepos:
+    - https://github.com/shravanbotuku/eks-platform-gitops.git
+    - oci://public.ecr.aws/karpenter/karpenter
+    - oci://public.ecr.aws/karpenter/karpenter-crd
+  # Only this cluster, and only the namespaces platform services run in.
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: kube-system
+  # Platform services install CRDs, ClusterRoles, webhooks and node settings, so the
+  # platform project may create any cluster-scoped object. Tenant projects may not.
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
