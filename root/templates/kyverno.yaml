@@ -1,0 +1,38 @@
+# Kyverno checks every request to the cluster against our policies (platform/kyverno-policies)
+# and rejects what breaks them. Wave 1: the policies (wave 3) need its CRDs.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+    # Kyverno's docs for ArgoCD: compare on the server side, including what webhooks change.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true,IncludeMutationWebhook=true
+spec:
+  project: platform
+  sources:
+    - repoURL: https://kyverno.github.io/kyverno
+      chart: kyverno
+      targetRevision: "3.10.0"
+      helm:
+        releaseName: kyverno
+        ignoreMissingValueFiles: true
+        valueFiles:
+          - $values/platform/kyverno/values.yaml
+          - $values/platform/kyverno/values-{{ .Values.environment }}.yaml
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: {{ include "root.revision" . }}
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  # Kyverno's ClusterRoles are "aggregated": Kubernetes fills in their rules from other
+  # roles. Ignore the fields that Kubernetes' aggregation controller writes.
+  ignoreDifferences:
+    - group: rbac.authorization.k8s.io
+      kind: ClusterRole
+      managedFieldsManagers:
+        - clusterrole-aggregation-controller
+  syncPolicy:
+    {{- include "root.syncPolicy" . | nindent 4 }}

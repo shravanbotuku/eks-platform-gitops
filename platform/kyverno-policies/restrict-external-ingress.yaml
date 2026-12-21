@@ -1,0 +1,29 @@
+# Only namespaces labelled exposure=external may use the internet-facing load balancer.
+# The ingress class itself has the same rule (platform/config); this policy rejects the
+# Ingress at once with a clear message instead of leaving it silently unserved.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-external-ingress
+  annotations:
+    # The policy types come from the Kyverno Application (wave 1); skip the dry run if a fresh
+    # cluster does not have them yet.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [networking.k8s.io]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [ingresses]
+    namespaceSelector:
+      matchExpressions:
+        - key: team
+          operator: Exists
+        - key: exposure
+          operator: NotIn
+          values: [external]
+  validations:
+    - expression: "!has(object.spec.ingressClassName) || object.spec.ingressClassName != 'alb-external'"
+      message: "The alb-external ingress class is only allowed in namespaces labelled exposure=external."

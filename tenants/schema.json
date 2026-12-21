@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Tenant app",
+  "description": "One file per app: tenants/<team>/<app>.yaml. See docs/onboarding.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["team", "app", "exposure", "size", "costCenter", "repo", "environments"],
+  "properties": {
+    "team": {"type": "string", "pattern": "^team-[a-z0-9-]+$"},
+    "app": {
+      "description": "Also the namespace name, so it must be unique and not a platform namespace.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$",
+      "not": {"enum": ["default", "kube-system", "kube-public", "kube-node-lease", "argocd", "external-dns", "external-secrets", "kyverno", "monitoring"]}
+    },
+    "exposure": {
+      "description": "external: internet-facing load balancer. internal: VPC-only load balancer. private: no load balancer.",
+      "enum": ["external", "internal", "private"]
+    },
+    "size": {"enum": ["small", "medium", "large"]},
+    "costCenter": {"type": "string", "pattern": "^[a-z0-9-]+$"},
+    "repo": {"type": "string", "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\.git$"},
+    "environments": {
+      "description": "Where the app runs. Only true is meaningful; leave an environment out to not run there.",
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "dev": {"const": true},
+        "qa": {"const": true},
+        "prod": {"const": true}
+      }
+    }
+  }
+}

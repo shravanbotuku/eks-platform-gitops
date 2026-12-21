@@ -1,0 +1,37 @@
+# Every container states what it needs (CPU and memory requests) and a memory limit.
+# Requests let the scheduler and Karpenter size nodes; the memory limit stops one app
+# from starving its neighbours. No CPU limit is required on purpose: CPU limits throttle
+# an app even when the node has spare CPU.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-requests-limits
+  annotations:
+    # The policy types come from the Kyverno Application (wave 1); skip the dry run if a fresh
+    # cluster does not have them yet.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+    # Tenant namespaces only (charts/tenant labels them with their team).
+    # Platform namespaces such as kube-system and argocd are not touched.
+    namespaceSelector:
+      matchExpressions:
+        - key: team
+          operator: Exists
+  variables:
+    # Init containers too: they run with the same rights as the app.
+    - name: containers
+      expression: "object.spec.containers + (has(object.spec.initContainers) ? object.spec.initContainers : [])"
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+          has(c.resources) && has(c.resources.requests) &&
+          'cpu' in c.resources.requests && 'memory' in c.resources.requests &&
+          has(c.resources.limits) && 'memory' in c.resources.limits)
+      message: "Set resources.requests.cpu, resources.requests.memory and resources.limits.memory on every container."

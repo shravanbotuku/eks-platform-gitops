@@ -1,0 +1,39 @@
+# Containers must not run as root. Set runAsNonRoot on the pod or on every container;
+# a container setting overrides the pod setting, so both are checked.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-run-as-non-root
+  annotations:
+    # The policy types come from the Kyverno Application (wave 1); skip the dry run if a fresh
+    # cluster does not have them yet.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+    # Tenant namespaces only (charts/tenant labels them with their team).
+    # Platform namespaces such as kube-system and argocd are not touched.
+    namespaceSelector:
+      matchExpressions:
+        - key: team
+          operator: Exists
+  variables:
+    # Init containers too: they run with the same rights as the app.
+    - name: containers
+      expression: "object.spec.containers + (has(object.spec.initContainers) ? object.spec.initContainers : [])"
+    - name: podNonRoot
+      expression: >-
+        has(object.spec.securityContext) && has(object.spec.securityContext.runAsNonRoot) &&
+        object.spec.securityContext.runAsNonRoot
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+          has(c.securityContext) && has(c.securityContext.runAsNonRoot)
+            ? c.securityContext.runAsNonRoot
+            : variables.podNonRoot)
+      message: "Set securityContext.runAsNonRoot: true on the pod or on every container."

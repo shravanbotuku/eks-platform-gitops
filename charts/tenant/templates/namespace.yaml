@@ -1,0 +1,23 @@
+# One namespace per app. The labels drive the rest of the platform:
+# - team: Kyverno applies the tenant policies to namespaces that have it;
+# - exposure: decides which load balancer the app may use;
+# - cost-center, app, environment: cost reports and dashboards;
+# - pod-security.kubernetes.io/*: Kubernetes' own Pod Security admission, "restricted"
+#   level (no root, no privilege escalation, all capabilities dropped, seccomp on).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.app }}
+  labels:
+    team: {{ .Values.team }}
+    app: {{ .Values.app }}
+    environment: {{ .Values.environment }}
+    exposure: {{ .Values.exposure }}
+    cost-center: {{ .Values.costCenter }}
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/warn: restricted
+  annotations:
+    # Never delete a namespace (and everything in it) because a tenant file was removed
+    # by mistake: removal is a deliberate, manual step.
+    argocd.argoproj.io/sync-options: Delete=false,Prune=false

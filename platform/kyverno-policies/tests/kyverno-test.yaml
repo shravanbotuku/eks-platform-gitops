@@ -1,0 +1,107 @@
+# Run with: kyverno test platform/kyverno-policies/tests
+# Each policy: compliant resources pass, the resource that breaks only that rule fails,
+# and platform namespaces are skipped.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: platform-policies
+policies:
+  - ../disallow-latest-tag.yaml
+  - ../require-run-as-non-root.yaml
+  - ../require-requests-limits.yaml
+  - ../require-read-only-root-fs.yaml
+  - ../disallow-privilege-escalation.yaml
+  - ../restrict-external-ingress.yaml
+  - ../restrict-service-types.yaml
+resources:
+  - resources.yaml
+variables: values.yaml
+results:
+  - policy: disallow-latest-tag
+    resources: [shop/compliant, shop/pod-level-non-root]
+    kind: Pod
+    result: pass
+  - policy: disallow-latest-tag
+    resources: [kube-system/platform-pod]
+    kind: Pod
+    result: skip
+  - policy: require-run-as-non-root
+    resources: [shop/compliant, shop/pod-level-non-root]
+    kind: Pod
+    result: pass
+  - policy: require-run-as-non-root
+    resources: [kube-system/platform-pod]
+    kind: Pod
+    result: skip
+  - policy: require-requests-limits
+    resources: [shop/compliant, shop/pod-level-non-root]
+    kind: Pod
+    result: pass
+  - policy: require-requests-limits
+    resources: [kube-system/platform-pod]
+    kind: Pod
+    result: skip
+  - policy: require-read-only-root-fs
+    resources: [shop/compliant, shop/pod-level-non-root]
+    kind: Pod
+    result: pass
+  - policy: require-read-only-root-fs
+    resources: [kube-system/platform-pod]
+    kind: Pod
+    result: skip
+  - policy: disallow-privilege-escalation
+    resources: [shop/compliant, shop/pod-level-non-root]
+    kind: Pod
+    result: pass
+  - policy: disallow-privilege-escalation
+    resources: [kube-system/platform-pod]
+    kind: Pod
+    result: skip
+  - policy: disallow-latest-tag
+    resources: [shop/digest]
+    kind: Pod
+    result: pass
+  - policy: disallow-latest-tag
+    resources: [shop/latest-tag, shop/no-tag]
+    kind: Pod
+    result: fail
+  - policy: disallow-latest-tag
+    resources: [shop/latest-deployment]
+    kind: Deployment
+    result: fail
+  - policy: require-run-as-non-root
+    resources: [shop/root]
+    kind: Pod
+    result: fail
+  - policy: require-requests-limits
+    resources: [shop/no-limits]
+    kind: Pod
+    result: fail
+  - policy: require-read-only-root-fs
+    resources: [shop/writable-fs]
+    kind: Pod
+    result: fail
+  - policy: disallow-privilege-escalation
+    resources: [shop/escalation]
+    kind: Pod
+    result: fail
+  - policy: restrict-external-ingress
+    resources: [shop/external-in-internal-ns]
+    kind: Ingress
+    result: fail
+  - policy: restrict-external-ingress
+    resources: [shop/internal-ingress]
+    kind: Ingress
+    result: pass
+  - policy: restrict-external-ingress
+    resources: [web/external-ingress]
+    kind: Ingress
+    result: skip
+  - policy: restrict-service-types
+    resources: [shop/cluster-ip]
+    kind: Service
+    result: pass
+  - policy: restrict-service-types
+    resources: [shop/load-balancer]
+    kind: Service
+    result: fail

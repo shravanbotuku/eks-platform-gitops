@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["app", "team", "exposure", "image", "port"],
+  "properties": {
+    "app": {"type": "string", "minLength": 1},
+    "team": {"type": "string", "minLength": 1},
+    "exposure": {"type": "string", "enum": ["external", "internal", "private"]},
+    "image": {
+      "type": "object",
+      "required": ["repository"],
+      "properties": {
+        "repository": {"type": "string", "minLength": 1},
+        "digest": {"type": "string", "pattern": "^(sha256:[a-f0-9]{64})?$"},
+        "tag": {"type": "string", "not": {"const": "latest"}}
+      }
+    },
+    "port": {"type": "integer", "minimum": 1024, "maximum": 65535},
+    "replicas": {
+      "type": "object",
+      "properties": {
+        "min": {"type": "integer", "minimum": 1},
+        "max": {"type": "integer", "minimum": 1}
+      }
+    }
+  }
+}

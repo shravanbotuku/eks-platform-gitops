@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["team", "app", "environment", "exposure", "size", "costCenter", "repo"],
+  "properties": {
+    "team": {"type": "string", "pattern": "^team-[a-z0-9-]+$"},
+    "app": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"},
+    "environment": {"type": "string", "enum": ["dev", "qa", "prod"]},
+    "exposure": {"type": "string", "enum": ["external", "internal", "private"]},
+    "size": {"type": "string", "enum": ["small", "medium", "large"]},
+    "costCenter": {"type": "string", "minLength": 1},
+    "repo": {"type": "string", "pattern": "^https://"}
+  }
+}

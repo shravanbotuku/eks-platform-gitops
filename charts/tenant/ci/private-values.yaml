@@ -1,0 +1,8 @@
+# A private app: no load balancer traffic is allowed in.
+team: team-data
+app: reports
+environment: prod
+exposure: private
+size: medium
+costCenter: data
+repo: https://github.com/shravanbotuku/eks-platform-apps.git
