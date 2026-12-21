@@ -1,0 +1,63 @@
+# Two ways in. Every Ingress picks one with ingressClassName; the controller builds one
+# shared load balancer per class (the "group"), so ingresses do not each get their own ALB.
+#
+# alb-internal: reachable only from inside the VPC (and over the Client VPN).
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: IngressClassParams
+metadata:
+  name: alb-internal
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  scheme: internal
+  ipAddressType: ipv4
+  group:
+    name: internal
+  sslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06 # TLS 1.2 minimum, TLS 1.3 preferred
+  loadBalancerAttributes:
+    - key: routing.http.drop_invalid_header_fields.enabled
+      value: "true"
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: alb-internal
+spec:
+  controller: ingress.k8s.aws/alb
+  parameters:
+    apiGroup: elbv2.k8s.aws
+    kind: IngressClassParams
+    name: alb-internal
+---
+# alb-external: on the internet. Only namespaces labelled exposure=external may use it; the
+# controller ignores the class in any other namespace, so an internal service cannot be
+# published by mistake. (A Kyverno policy repeats the rule later.)
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: IngressClassParams
+metadata:
+  name: alb-external
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  scheme: internet-facing
+  ipAddressType: ipv4
+  group:
+    name: external
+  namespaceSelector:
+    matchLabels:
+      exposure: external
+  sslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+  loadBalancerAttributes:
+    - key: routing.http.drop_invalid_header_fields.enabled
+      value: "true"
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: alb-external
+spec:
+  controller: ingress.k8s.aws/alb
+  parameters:
+    apiGroup: elbv2.k8s.aws
+    kind: IngressClassParams
+    name: alb-external

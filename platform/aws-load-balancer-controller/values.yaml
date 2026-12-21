@@ -1,0 +1,32 @@
+# Values for the upstream aws-load-balancer-controller chart. Cluster name, region and VPC
+# come from the root chart (root/templates/aws-load-balancer-controller.yaml).
+
+# Run only on the tainted system nodes, like the other platform controllers.
+nodeSelector:
+  kubernetes.io/os: linux
+  node-role: system
+tolerations:
+  - key: CriticalAddonsOnly
+    operator: Exists
+
+serviceAccount:
+  name: aws-load-balancer-controller # must match the Pod Identity association in the infra repo
+
+# One replica: the two small system nodes have little room. Starting values, not measurements.
+replicaCount: 1
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+# Our own IngressClasses (alb-internal, alb-external) live in platform/config, so the chart
+# must not create a third one called "alb".
+createIngressClassResource: false
+ingressClassParams:
+  create: false
+
+# This webhook would make the controller the default for every Service of type LoadBalancer.
+# We use Ingress only, and one replica must not be able to block Service creation.
+enableServiceMutatorWebhook: false

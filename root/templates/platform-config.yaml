@@ -1,5 +1,7 @@
-# Cluster-wide settings that need the CRDs of earlier waves. For now: the Karpenter
-# NodePool and EC2NodeClass. Wave 3, after Karpenter (wave 0) has installed its CRDs.
+# Cluster-wide settings that need the CRDs of earlier waves: the Karpenter NodePool and
+# EC2NodeClass, storage classes, ingress classes, the secret store, and the ArgoCD address.
+# Wave 3: after Karpenter (0), External Secrets (1) and the load balancer controller (2)
+# have installed their CRDs.
 #
 # With the deletion finalizer, removing this Application deletes the NodePool, and
 # Karpenter (still running, it has no finalizer) drains and terminates its nodes.
@@ -21,8 +23,10 @@ spec:
     helm:
       valuesObject:
         environment: {{ .Values.environment | quote }}
+        region: {{ .Values.region | quote }}
         clusterName: {{ .Values.clusterName | quote }}
         karpenterNodeRole: {{ .Values.karpenterNodeRole | quote }}
+        domain: {{ get .Values.domains .Values.environment | default "" | quote }}
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system

@@ -21,7 +21,7 @@ under `platform/`. The rule: `root/` is what runs, `platform/` is how each servi
 Application then deploys its own service. Adding a service is adding one template to `root/templates/`.
 
 The infra repo passes six required values: `environment`, `region`, `clusterName`, `vpcId`, `karpenterNodeRole`
-and `karpenterInterruptionQueue`, and one optional value, `gitopsRevision` (below). `root/values.schema.json`
+and `karpenterInterruptionQueue`, and two optional values: `gitopsRevision` (below) and `domains`, the DNS zone per environment (see [ingress-dns-secrets.md](ingress-dns-secrets.md)). `root/values.schema.json`
 makes the six required and rejects any other key, so a typo fails the render instead of producing a
 half-configured platform. This repo holds no cluster, network or account identifiers.
 
@@ -29,7 +29,10 @@ half-configured platform. This repo holds no cluster, network or account identif
 |---|---|---|---|
 | `platform-project.yaml` | -1 | the `platform` AppProject | the template itself |
 | `karpenter.yaml` | 0 | Karpenter (CRDs and controller) in `kube-system` | upstream chart 1.15.5, values in `platform/karpenter/` |
-| `platform-config.yaml` | 3 | NodePool and EC2NodeClass `general` | `platform/config/` |
+| `external-secrets.yaml` | 1 | External Secrets in `external-secrets` | upstream chart 2.15.0, values in `platform/external-secrets/` |
+| `aws-load-balancer-controller.yaml` | 2 | AWS Load Balancer Controller in `kube-system` | upstream chart 3.8.0, values in `platform/aws-load-balancer-controller/` |
+| `external-dns.yaml` | 2 | ExternalDNS in `external-dns` (only where the environment has a zone) | upstream chart 1.24.0, values in `platform/external-dns/` |
+| `platform-config.yaml` | 3 | NodePool, EC2NodeClass, storage classes, ingress classes, secret store, ArgoCD address | `platform/config/` |
 
 Every platform Application syncs automatically, prunes what is removed from Git, and reverts manual changes
 (self-heal). It also uses server-side apply, because some CRDs are too large for client-side apply.

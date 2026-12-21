@@ -1,0 +1,31 @@
+# Two storage classes on EBS gp3 volumes. gp3 is cheaper than gp2 and its speed does not
+# depend on the volume size. EKS ships an older default class called gp2; when two classes
+# are marked default, Kubernetes uses the newest, which is ours.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.aws.com
+parameters:
+  type: {{ .Values.storage.volumeType }}
+  encrypted: "true" # the account's default EBS key
+# Create the volume where the pod runs, so it is in the same availability zone.
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+reclaimPolicy: Delete # the volume goes away with its claim
+---
+# Same, but the volume survives when its claim is deleted. For data that must not vanish
+# with a mistaken delete; the retained volume must then be removed by hand (it costs money).
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3-retain
+provisioner: ebs.csi.aws.com
+parameters:
+  type: {{ .Values.storage.volumeType }}
+  encrypted: "true"
+volumeBindingMode: WaitForFirstConsumer
+allowVolumeExpansion: true
+reclaimPolicy: Retain

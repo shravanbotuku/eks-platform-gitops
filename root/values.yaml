@@ -12,3 +12,9 @@ karpenterInterruptionQueue: ""
 # main; qa and prod are pointed at a release tag, so a merge reaches them only when
 # that pointer moves (a PR in the infra repo).
 gitopsRevision: main
+
+# DNS zone each environment publishes its names in: a delegated Route 53 sub-zone.
+# A public domain name is not an account identifier. An environment without an entry
+# gets no ExternalDNS and no ArgoCD address (kubectl port-forward still works).
+domains:
+  dev: lab.shravanbotuku.dev

@@ -14,10 +14,20 @@ spec:
   sourceRepos:
     - {{ include "root.repoURL" . }}
     - oci://public.ecr.aws/karpenter/karpenter
-  # Only this cluster, and only the namespaces platform services run in.
+    - https://aws.github.io/eks-charts
+    - https://kubernetes-sigs.github.io/external-dns
+    - https://charts.external-secrets.io
+  # Only this cluster, and only the namespaces platform services run in. "argocd" is
+  # there for the ArgoCD ingress and the login secret (platform/config).
   destinations:
     - server: https://kubernetes.default.svc
       namespace: kube-system
+    - server: https://kubernetes.default.svc
+      namespace: argocd
+    - server: https://kubernetes.default.svc
+      namespace: external-dns
+    - server: https://kubernetes.default.svc
+      namespace: external-secrets
   # Platform services install CRDs, ClusterRoles, webhooks and node settings, so the
   # platform project may create any cluster-scoped object. Tenant projects may not.
   clusterResourceWhitelist:

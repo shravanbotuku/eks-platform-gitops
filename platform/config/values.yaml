@@ -26,3 +26,21 @@ ec2NodeClass:
   # replaces them as "drifted". Release list: github.com/awslabs/amazon-eks-ami/releases
   amiAlias: al2023@v20261216
   rootVolumeSize: 20Gi
+
+# Settings for the storage classes. Both use the EBS CSI driver add-on (installed by the infra repo).
+storage:
+  volumeType: gp3
+
+# Name of the secret store that reads AWS Secrets Manager (see templates/clustersecretstore.yaml).
+secretStore: aws-secrets-manager
+
+# Passed in by the root chart: the cluster's region and the DNS zone for this environment.
+# An empty domain (no zone) switches off the ArgoCD address and the GitHub login secret.
+region: ""
+domain: ""
+argocd:
+  # The address is argocd.<domain>.
+  hostname: argocd
+  # Secrets Manager entry holding the GitHub OAuth app's clientID and clientSecret as JSON.
+  # %s is replaced by the environment name.
+  dexSecretPath: platform/%s/argocd/dex-github

@@ -20,6 +20,8 @@ automated:
   selfHeal: true
 syncOptions:
   - ServerSideApply=true
+  - CreateNamespace=true # a no-op for namespaces that exist; external-dns and external-secrets need it
+  - RespectIgnoreDifferences=true # honour ignoreDifferences when syncing, not only when comparing
 retry:
   limit: 10
   backoff:

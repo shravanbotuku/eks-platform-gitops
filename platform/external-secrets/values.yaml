@@ -1,0 +1,38 @@
+# Values for the upstream external-secrets chart.
+
+# All three components (controller, webhook, certificate controller) on the system nodes.
+global:
+  nodeSelector:
+    kubernetes.io/os: linux
+    node-role: system
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+
+# The CRDs come with the chart and are applied on every sync, so they follow its version.
+installCRDs: true
+
+serviceAccount:
+  name: external-secrets # must match the Pod Identity association in the infra repo
+
+# Starting values for the small system nodes, not measurements.
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+webhook:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+certController:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 128Mi

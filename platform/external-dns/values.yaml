@@ -1,0 +1,33 @@
+# Values for the upstream external-dns chart. The zone (domainFilters), owner id and
+# region come from the root chart (root/templates/external-dns.yaml).
+provider:
+  name: aws
+
+# Watch Ingress objects only. Services are not published by name.
+sources:
+  - ingress
+
+# "sync" also deletes records when their ingress is removed, so nothing is left behind in
+# the zone at teardown. It only touches records marked with this cluster's owner id.
+policy: sync
+registry: txt
+
+extraArgs:
+  - --aws-zone-type=public
+
+serviceAccount:
+  name: external-dns # must match the Pod Identity association in the infra repo
+
+nodeSelector:
+  kubernetes.io/os: linux
+  node-role: system
+tolerations:
+  - key: CriticalAddonsOnly
+    operator: Exists
+
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
