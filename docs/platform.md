@@ -3,32 +3,69 @@
 The infra repo installs ArgoCD and creates one Application, `root`, pointing at the `root/` chart here.
 Everything else in the cluster comes from this repo.
 
+## Layout
+
+```
+root/        the only thing ArgoCD points at: one template per platform service, plus the project
+platform/    one folder per service (values only), and config/ for NodePool and EC2NodeClass
+docs/        how things work and why
+```
+
+Later steps add `charts/` (our own charts: tenant, app), `tenants/` (one file per team app) and more folders
+under `platform/`. The rule: `root/` is what runs, `platform/` is how each service is configured, `charts/` and
+`tenants/` are for teams.
+
 ## The root chart (app of apps)
 
-`root/` is a Helm chart whose templates are ArgoCD Applications, one per platform service. ArgoCD renders
-it, creates those Applications, and each of them then deploys its own service. Adding a service is adding one
-template to `root/templates/`.
+`root/` is a Helm chart whose templates are ArgoCD objects. ArgoCD renders it, creates them, and each
+Application then deploys its own service. Adding a service is adding one template to `root/templates/`.
 
-The infra repo passes six values to it: `environment`, `region`, `clusterName`, `vpcId`, `karpenterNodeRole`
-and `karpenterInterruptionQueue`. `root/values.schema.json` makes all six required and rejects any other key,
-so a typo fails the render instead of producing a half-configured platform. This repo holds no cluster,
-network or account identifiers.
+The infra repo passes six required values: `environment`, `region`, `clusterName`, `vpcId`, `karpenterNodeRole`
+and `karpenterInterruptionQueue`, and one optional value, `gitopsRevision` (below). `root/values.schema.json`
+makes the six required and rejects any other key, so a typo fails the render instead of producing a
+half-configured platform. This repo holds no cluster, network or account identifiers.
 
-| Application | Wave | Deploys | From |
+| Template | Wave | Creates | From |
 |---|---|---|---|
-| `platform-projects` | -1 | the `platform` AppProject | `projects/` |
-| `karpenter` | 0 | Karpenter CRDs and controller in `kube-system` | upstream charts 1.15.5, values in `platform/karpenter/` |
-| `platform-config` | 3 | NodePool and EC2NodeClass `general` | `platform/config/` |
+| `platform-project.yaml` | -1 | the `platform` AppProject | the template itself |
+| `karpenter.yaml` | 0 | Karpenter (CRDs and controller) in `kube-system` | upstream chart 1.15.5, values in `platform/karpenter/` |
+| `platform-config.yaml` | 3 | NodePool and EC2NodeClass `general` | `platform/config/` |
 
 Every platform Application syncs automatically, prunes what is removed from Git, and reverts manual changes
 (self-heal). It also uses server-side apply, because some CRDs are too large for client-side apply.
 
+## Environments
+
+Each environment (dev, qa, prod) is a separate cluster with its own ArgoCD, and all of them read this repo.
+The `environment` value selects the settings:
+
+- **Per-environment values:** a service can add `platform/<service>/values-<environment>.yaml` next to its
+  `values.yaml`. It is loaded after the shared file, only when it exists. Today none exist. The NodePool's
+  capacity types are chosen by environment inside `platform/config/values.yaml`.
+- **Which version each environment follows:** `gitopsRevision` is the branch or tag of this repo that every
+  Application of that cluster reads. It defaults to `main`, which is what dev uses.
+
+### Adding an environment
+
+1. In the infra repo, fill in `params/<env>/terraform.tfvars` for the network, cluster and argocd roots and
+   apply them. That creates the cluster and its ArgoCD.
+2. Set `create_root_application = true` there. The new ArgoCD then reads `root/` with its own values.
+3. Pin it to a release tag with `gitops_revision` (the infra repo passes it as `gitopsRevision`).
+
+### Promoting a change
+
+dev follows `main`, so a merge reaches dev at once. qa and prod follow a tag. After dev has shown the change
+works, tag this repo (for example `v0.2.0`) and move qa's pointer to that tag in the infra repo, then prod's
+later. Rolling back is moving the pointer back. The infra repo needs one change for this: pass
+`gitops_revision` as the `gitopsRevision` value (it currently sets only the root Application's own revision).
+
 ## Sync waves and their limit
 
-A sync wave orders the Applications the root creates. ArgoCD 1.8 removed the health check for the
-`Application` kind, so the root does not wait for the Karpenter Application to be healthy before it creates
-`platform-config`. It only waits for the Application object to exist. On a fresh cluster, `platform-config`
-can try to sync before the Karpenter CRDs exist. Two settings cover this:
+A sync wave orders the objects of one sync. Inside the root Application it works as expected: the project
+(wave -1) is created before the Applications. Between Applications it only orders their creation: ArgoCD 1.8
+removed the health check for the `Application` kind, so the root does not wait for the Karpenter Application
+to be healthy before it creates `platform-config`. On a fresh cluster `platform-config` can try to sync before
+the Karpenter CRDs exist. Two settings cover this:
 
 - `SkipDryRunOnMissingResource` on the NodePool and EC2NodeClass, so a missing CRD does not fail the dry run;
 - a retry policy on every Application (10 tries, backoff from 10 seconds up to 3 minutes).
@@ -42,9 +79,11 @@ repo. Until then, retries make the first sync converge.
 fits them, and removes nodes that are empty or under-used. It runs on the two tainted system nodes, because it
 cannot run on nodes it manages.
 
-- **CRDs:** installed from the separate `karpenter-crd` chart, so ArgoCD upgrades them together with the
-  controller. Helm never upgrades a chart's `crds/` folder. The controller chart uses `skipCrds`. The CRDs carry
-  `Prune=false,Delete=false`: deleting a CRD would delete every NodePool and NodeClaim with it.
+- **CRDs:** the upstream chart ships them in its `crds/` folder. Helm itself never upgrades that folder, which
+  is why Karpenter's docs suggest a separate CRD chart for Helm users. ArgoCD renders the chart and applies
+  everything, CRDs included, on every sync, so they follow the controller version without the second chart.
+  This is read from the ArgoCD docs and is checked on the real cluster at the rebuild (see Verification).
+  Note the Application has no deletion finalizer, so deleting it leaves the CRDs, and their NodePools, in place.
 - **Identity:** the controller's AWS permissions come from EKS Pod Identity, bound by the infra repo to the
   service account `kube-system/karpenter`. The release name and `serviceAccount.name` keep that name.
 - **NodePool `general`:**
@@ -66,6 +105,7 @@ cannot run on nodes it manages.
 Not run yet. Results from the first real sync will be recorded here, with measured numbers only:
 
 - [ ] Fresh sync of all Applications to Healthy
+- [ ] The Karpenter CRDs are installed by the Application (`kubectl get crd | grep karpenter`)
 - [ ] A test Deployment forces a node launch: pod Pending to Running, node Ready, instance type and capacity type
 - [ ] Consolidation removes the node after the Deployment is deleted
 - [ ] The controller's scoped IAM conditions allow a real launch

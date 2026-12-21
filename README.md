@@ -16,25 +16,23 @@ ArgoCD, installed by the infra repo, watches this repo and keeps the cluster in 
 is in [docs/platform.md](docs/platform.md). The repo holds no account, cluster or network identifiers: the
 infra repo passes those in as Helm values to the root chart.
 
-## Layout (planned parts not built yet)
+## Layout ("later" parts are not built yet)
 
 ```
-root/                 root app: one ArgoCD Application per platform service
-projects/             platform AppProject
+root/                 the only thing ArgoCD points at: one template per service, plus the project
 platform/<service>/   values for each service; charts come from upstream at a pinned version
-platform/config/      NodePools, EC2NodeClass, StorageClasses, IngressClasses, ClusterSecretStore
-policies/             Kyverno ClusterPolicies and CLI tests
-charts/tenant/        namespace bundle: labels, quota, LimitRange, NetworkPolicy, RBAC
-charts/app/           golden-path application chart
-tenants/              one onboarding file per app, with a JSON schema
-tenantsets/           ApplicationSets over tenants/
-docs/                 onboarding guide
+platform/config/      NodePool, EC2NodeClass, later StorageClasses, IngressClasses, ClusterSecretStore
+platform/kyverno-policies/   later: Kyverno ClusterPolicies and CLI tests
+charts/tenant/        later: namespace bundle (labels, quota, LimitRange, NetworkPolicy, RBAC)
+charts/app/           later: golden-path application chart
+tenants/              later: one onboarding file per app, with a JSON schema
+docs/                 how things work, onboarding guide
 ```
 
 ## Checks on every pull request
 
 - `yamllint` on all YAML
-- `helm lint` and `kubeconform` on every chart, rendered
+- `helm lint` and `kubeconform` on every chart, rendered with test values
 - `gitleaks` for secrets, with an extra rule that blocks AWS account IDs
 - `actionlint` and `zizmor` on the workflow files
 

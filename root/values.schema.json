@@ -10,6 +10,7 @@
     "clusterName": {"type": "string", "minLength": 1},
     "vpcId": {"type": "string", "pattern": "^vpc-[0-9a-f]+$"},
     "karpenterNodeRole": {"type": "string", "minLength": 1},
-    "karpenterInterruptionQueue": {"type": "string", "minLength": 1}
+    "karpenterInterruptionQueue": {"type": "string", "minLength": 1},
+    "gitopsRevision": {"type": "string", "minLength": 1}
   }
 }
