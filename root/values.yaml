@@ -1,9 +1,14 @@
-# The infra repo's root Application passes these six values in (terraform/argocd).
-# They are left empty here on purpose: this public repo holds no cluster, network
-# or account identifiers. values.schema.json rejects a render that misses one.
+# The infra repo's root Application passes these in (terraform/argocd). The first six
+# are left empty on purpose: this public repo holds no cluster, network or account
+# identifiers. values.schema.json rejects a render that misses one.
 environment: ""
 region: ""
 clusterName: ""
 vpcId: ""
 karpenterNodeRole: ""
 karpenterInterruptionQueue: ""
+
+# Optional. The branch or tag of this repository the environment follows. dev follows
+# main; qa and prod are pointed at a release tag, so a merge reaches them only when
+# that pointer moves (a PR in the infra repo).
+gitopsRevision: main

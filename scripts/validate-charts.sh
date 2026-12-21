@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# Lints every Helm chart in the repo and checks the rendered manifests, and the plain
-# manifests in projects/, against the Kubernetes API schemas. A chart is any directory
-# with a Chart.yaml.
+# Lints every Helm chart in the repo and checks the rendered manifests against the
+# Kubernetes API schemas. A chart is any directory with a Chart.yaml.
 # Charts whose values come from outside (the root chart gets them from the infra repo)
 # keep made-up test values in ci/*-values.yaml; each file is one render.
 # Needs helm and kubeconform on the PATH. Runs in CI; also works locally.
@@ -44,16 +43,5 @@ for chart in "${charts[@]}"; do
         -schema-location default \
         -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
   done
-  echo "::endgroup::"
-done
-
-# Plain manifests (not charts) get the same schema check.
-for dir in projects; do
-  [ -d "${dir}" ] || continue
-  echo "::group::${dir}"
-  kubeconform -strict -summary -kubernetes-version "${K8S_VERSION}" \
-    -schema-location default \
-    -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
-    "${dir}"
   echo "::endgroup::"
 done

@@ -1,6 +1,11 @@
 {{/* This repository: every Application reads its own files from here. */}}
 {{- define "root.repoURL" -}}https://github.com/shravanbotuku/eks-platform-gitops.git{{- end }}
-{{- define "root.revision" -}}main{{- end }}
+
+{{/*
+Which version of this repository the environment follows: a branch (dev follows main) or a
+tag (qa and prod follow a tag, so a change reaches them only when their pointer moves).
+*/}}
+{{- define "root.revision" -}}{{ .Values.gitopsRevision }}{{- end }}
 
 {{/*
 Sync settings shared by every platform Application:
