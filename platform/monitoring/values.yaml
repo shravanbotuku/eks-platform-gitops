@@ -55,6 +55,7 @@ prometheus:
         memory: 1536Mi
 
 alertmanager:
+  # No receivers yet: alerts are visible in the Alertmanager and Grafana UIs only.
   alertmanagerSpec:
     replicas: 1
     resources:
@@ -63,7 +64,6 @@ alertmanager:
         memory: 32Mi
       limits:
         memory: 128Mi
-  # No receivers yet: alerts are visible in the Alertmanager and Grafana UIs only.
 
 grafana:
   # Dashboards and data sources are files from the chart, so Grafana keeps no state worth
