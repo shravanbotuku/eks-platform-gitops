@@ -62,3 +62,52 @@ jobs:
 
       - name: Lint and validate every chart
         run: scripts/validate-charts.sh
+
+  policies:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+
+      # The Kyverno CLI, the same version as the Kyverno running in the cluster, checked
+      # against a pinned SHA-256 from the release's checksums.txt.
+      - name: Install the Kyverno CLI
+        env:
+          KYVERNO_VERSION: v1.20.0
+          KYVERNO_SHA256: 06b8f3ca7b5626473be8fb4d343ad54ab84e317142766f72420e7d44b80942e2
+        run: |
+          curl -fsSL -o kyverno.tar.gz \
+            "https://github.com/kyverno/kyverno/releases/download/${KYVERNO_VERSION}/kyverno-cli_${KYVERNO_VERSION}_linux_x86_64.tar.gz"
+          echo "${KYVERNO_SHA256}  kyverno.tar.gz" | sha256sum -c -
+          tar -xzf kyverno.tar.gz kyverno
+          sudo install kyverno /usr/local/bin/kyverno
+
+      - name: Test the policies and the golden-path chart against them
+        run: scripts/validate-policies.sh
+
+  tenants:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Validate the tenant files
+        run: |
+          pip install check-jsonschema==0.40.0
+          scripts/validate-tenants.sh

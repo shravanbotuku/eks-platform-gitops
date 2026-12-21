@@ -1,0 +1,40 @@
+# Set by the tenant-apps ApplicationSet from the tenant file (root/templates/tenants.yaml).
+app: ""
+team: ""
+exposure: internal # external | internal | private: which load balancer, if any
+domain: "" # the environment's DNS zone; empty means no Ingress
+
+# Set by the team in its repository (<team>/<app>/deploy/values-<env>.yaml).
+image:
+  repository: ""
+  # Prefer a digest: it names one exact image. CI writes it on every release.
+  digest: ""
+  tag: ""
+
+# The port the container listens on. Probes, the Service and the network rule use it.
+port: 8080
+
+# Pods: at least two, so one can be replaced while the other serves.
+replicas:
+  min: 2
+  max: 4
+  targetCPUUtilizationPercentage: 70
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    memory: 256Mi
+
+probes:
+  path: /healthz
+
+env: []
+
+# The image's numeric non-root user. Pod Security "restricted" needs a non-root user.
+runAsUser: 10001
+
+metrics:
+  enabled: false # true adds a ServiceMonitor, so Prometheus scrapes /metrics
+  path: /metrics

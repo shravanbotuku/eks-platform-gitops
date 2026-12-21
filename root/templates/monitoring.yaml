@@ -1,0 +1,68 @@
+{{- $domain := get .Values.domains .Values.environment | default "" }}
+# Monitoring: Prometheus collects metrics, Grafana shows them, Alertmanager routes alerts.
+# Wave 4: after the platform services it watches, and after External Secrets (wave 1),
+# whose ExternalSecret type it uses for the Grafana admin login.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: platform
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: "96.9.1"
+      helm:
+        releaseName: monitoring
+        ignoreMissingValueFiles: true
+        valueFiles:
+          - $values/platform/monitoring/values.yaml
+          - $values/platform/monitoring/values-{{ .Values.environment }}.yaml
+        valuesObject:
+          {{- if $domain }}
+          grafana:
+            # Same pattern as ArgoCD: internal load balancer, reachable over the Client VPN.
+            ingress:
+              enabled: true
+              ingressClassName: alb-internal
+              annotations:
+                alb.ingress.kubernetes.io/target-type: ip
+                alb.ingress.kubernetes.io/healthcheck-path: /api/health
+                alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+                alb.ingress.kubernetes.io/ssl-redirect: "443"
+              hosts:
+                - grafana.{{ $domain }}
+              tls:
+                - hosts:
+                    - grafana.{{ $domain }}
+          {{- end }}
+          extraManifests:
+            # Grafana's admin user and password, copied from Secrets Manager. The entry is a
+            # JSON object with the keys admin-user and admin-password.
+            - apiVersion: external-secrets.io/v1
+              kind: ExternalSecret
+              metadata:
+                name: grafana-admin
+                annotations:
+                  argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+              spec:
+                refreshInterval: 1h
+                secretStoreRef:
+                  kind: ClusterSecretStore
+                  name: aws-secrets-manager
+                target:
+                  name: grafana-admin
+                dataFrom:
+                  - extract:
+                      key: platform/{{ .Values.environment }}/grafana/admin
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: {{ include "root.revision" . }}
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    {{- include "root.syncPolicy" . | nindent 4 }}

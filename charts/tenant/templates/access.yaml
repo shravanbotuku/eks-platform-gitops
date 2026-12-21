@@ -1,0 +1,41 @@
+# The team can look at its namespace (pods, logs, events) but not change it by hand:
+# changes go through Git. The group name comes from the cluster's access entries.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Values.team }}-view
+  namespace: {{ .Values.app }}
+subjects:
+  - kind: Group
+    name: {{ .Values.team }}
+    apiGroup: rbac.authorization.k8s.io
+roleRef:
+  kind: ClusterRole
+  name: view
+  apiGroup: rbac.authorization.k8s.io
+---
+# The ArgoCD project the app's Application belongs to. It may deploy only:
+# - from this repository (the app chart) and the team's own repository (its values);
+# - into its own namespace;
+# - no cluster-wide objects, and none of the guardrails above (quota, limits, network
+#   rules, access), so a team cannot loosen its own limits from its repository.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: {{ .Values.team }}-{{ .Values.app }}
+  namespace: argocd
+spec:
+  description: {{ .Values.app }} of {{ .Values.team }}
+  sourceRepos:
+    - {{ .Values.gitopsRepo }}
+    - {{ .Values.repo }}
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: {{ .Values.app }}
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - {group: "", kind: ResourceQuota}
+    - {group: "", kind: LimitRange}
+    - {group: networking.k8s.io, kind: NetworkPolicy}
+    - {group: rbac.authorization.k8s.io, kind: Role}
+    - {group: rbac.authorization.k8s.io, kind: RoleBinding}

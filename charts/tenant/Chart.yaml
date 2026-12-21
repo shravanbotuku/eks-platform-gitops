@@ -1,0 +1,5 @@
+apiVersion: v2
+name: tenant
+description: Everything a team's app gets before its first deploy - namespace, limits, network rules, access, ArgoCD project.
+type: application
+version: 0.1.0

@@ -1,0 +1,10 @@
+# A made-up external app, as the ApplicationSet and the team's values file would fill it in.
+app: storefront
+team: team-web
+exposure: external
+domain: lab.example.com
+image:
+  repository: registry.example.com/team-web/storefront
+  digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+metrics:
+  enabled: true

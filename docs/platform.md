@@ -6,14 +6,15 @@ Everything else in the cluster comes from this repo.
 ## Layout
 
 ```
-root/        the only thing ArgoCD points at: one template per platform service, plus the project
-platform/    one folder per service (values only), and config/ for NodePool and EC2NodeClass
+root/        the only thing ArgoCD points at: one template per platform service, plus the projects
+platform/    one folder per service (values only), config/ for NodePool and EC2NodeClass, kyverno-policies/
+charts/      our own charts for teams: tenant (guardrails per app) and app (the golden-path chart)
+tenants/     one file per team app; adding a file onboards the app
 docs/        how things work and why
 ```
 
-Later steps add `charts/` (our own charts: tenant, app), `tenants/` (one file per team app) and more folders
-under `platform/`. The rule: `root/` is what runs, `platform/` is how each service is configured, `charts/` and
-`tenants/` are for teams.
+The rule: `root/` is what runs, `platform/` is how each service is configured, `charts/` and `tenants/` are
+for teams.
 
 ## The root chart (app of apps)
 
@@ -30,9 +31,13 @@ half-configured platform. This repo holds no cluster, network or account identif
 | `platform-project.yaml` | -1 | the `platform` AppProject | the template itself |
 | `karpenter.yaml` | 0 | Karpenter (CRDs and controller) in `kube-system` | upstream chart 1.15.5, values in `platform/karpenter/` |
 | `external-secrets.yaml` | 1 | External Secrets in `external-secrets` | upstream chart 2.15.0, values in `platform/external-secrets/` |
+| `kyverno.yaml` | 1 | Kyverno in `kyverno` | upstream chart 3.10.0 (Kyverno 1.20.0), values in `platform/kyverno/` |
 | `aws-load-balancer-controller.yaml` | 2 | AWS Load Balancer Controller in `kube-system` | upstream chart 3.8.0, values in `platform/aws-load-balancer-controller/` |
 | `external-dns.yaml` | 2 | ExternalDNS in `external-dns` (only where the environment has a zone) | upstream chart 1.24.0, values in `platform/external-dns/` |
 | `platform-config.yaml` | 3 | NodePool, EC2NodeClass, storage classes, ingress classes, secret store, ArgoCD address | `platform/config/` |
+| `kyverno-policies.yaml` | 3 | the admission policies | `platform/kyverno-policies/` |
+| `monitoring.yaml` | 4 | Prometheus, Alertmanager, Grafana in `monitoring` | upstream kube-prometheus-stack 96.9.1, values in `platform/monitoring/` |
+| `tenants.yaml` | -1 and 5 | the `tenants` project, and two ApplicationSets that read `tenants/` | `charts/tenant/`, `charts/app/` |
 
 Every platform Application syncs automatically, prunes what is removed from Git, and reverts manual changes
 (self-heal). It also uses server-side apply, because some CRDs are too large for client-side apply.

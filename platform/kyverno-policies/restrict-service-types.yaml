@@ -1,0 +1,26 @@
+# Tenant Services stay inside the cluster. Traffic from outside comes only through an
+# Ingress on the shared load balancers, so no team creates its own load balancer
+# (cost, and a way around the ingress rules) or opens a port on every node.
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: restrict-service-types
+  annotations:
+    # The policy types come from the Kyverno Application (wave 1); skip the dry run if a fresh
+    # cluster does not have them yet.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  validationActions: [Deny]
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [services]
+    namespaceSelector:
+      matchExpressions:
+        - key: team
+          operator: Exists
+  validations:
+    - expression: "!has(object.spec.type) || object.spec.type == 'ClusterIP'"
+      message: "Only ClusterIP Services are allowed; expose an app through an Ingress."

@@ -1,0 +1,27 @@
+# Values for the upstream kyverno chart (3.10.0, Kyverno 1.20.0).
+
+# Every Kyverno workload (controllers and hook jobs) on the tainted system nodes.
+global:
+  nodeSelector:
+    kubernetes.io/os: linux
+    node-role: system
+  tolerations:
+    - key: CriticalAddonsOnly
+      operator: Exists
+
+config:
+  # Kyverno's docs: with ArgoCD, let the chart own its ConfigMap so syncs stay clean.
+  preserve: false
+
+# One replica of each controller: enough for a lab, and the system nodes are small.
+# Production runs 3 admission controllers (the webhook is on the path of every request).
+admissionController:
+  replicas: 1
+reportsController:
+  replicas: 1 # writes PolicyReports: which resources pass or fail each policy
+# Not needed yet: the background controller runs generate and mutate-existing rules, the
+# cleanup controller runs cleanup policies. Neither is used, so neither runs.
+backgroundController:
+  enabled: false
+cleanupController:
+  enabled: false

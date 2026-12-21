@@ -1,0 +1,33 @@
+# Filled in from tenants/<team>/<app>.yaml by the tenant-namespaces ApplicationSet (root/templates/tenants.yaml).
+team: ""
+app: "" # also the namespace name
+environment: ""
+exposure: internal # external | internal | private
+size: small # small | medium | large
+costCenter: ""
+repo: "" # Git repository holding the app's deploy/values-<env>.yaml
+
+# This repository: the app chart (charts/app) comes from here.
+gitopsRepo: https://github.com/shravanbotuku/eks-platform-gitops.git
+
+# What each size may use in total. Requests are what the scheduler reserves; the memory
+# limit caps the sum of all containers' limits.
+sizes:
+  small:
+    requests.cpu: "1"
+    requests.memory: 2Gi
+    limits.memory: 4Gi
+    pods: "20"
+    persistentvolumeclaims: "2"
+  medium:
+    requests.cpu: "2"
+    requests.memory: 4Gi
+    limits.memory: 8Gi
+    pods: "40"
+    persistentvolumeclaims: "5"
+  large:
+    requests.cpu: "4"
+    requests.memory: 8Gi
+    limits.memory: 16Gi
+    pods: "80"
+    persistentvolumeclaims: "10"

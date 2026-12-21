@@ -1,5 +1,5 @@
 # The platform project: what platform Applications may deploy, from where, to where.
-# Tenant teams get their own, much narrower projects later (charts/tenant).
+# Tenant guardrails use the "tenants" project, and each app its own narrow project (charts/tenant).
 # Wave -1: it must exist before the Applications that belong to it are created.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
@@ -17,6 +17,8 @@ spec:
     - https://aws.github.io/eks-charts
     - https://kubernetes-sigs.github.io/external-dns
     - https://charts.external-secrets.io
+    - https://kyverno.github.io/kyverno
+    - https://prometheus-community.github.io/helm-charts
   # Only this cluster, and only the namespaces platform services run in. "argocd" is
   # there for the ArgoCD ingress and the login secret (platform/config).
   destinations:
@@ -28,6 +30,10 @@ spec:
       namespace: external-dns
     - server: https://kubernetes.default.svc
       namespace: external-secrets
+    - server: https://kubernetes.default.svc
+      namespace: kyverno
+    - server: https://kubernetes.default.svc
+      namespace: monitoring
   # Platform services install CRDs, ClusterRoles, webhooks and node settings, so the
   # platform project may create any cluster-scoped object. Tenant projects may not.
   clusterResourceWhitelist:

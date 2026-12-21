@@ -1,0 +1,108 @@
+# Values for the upstream kube-prometheus-stack chart (96.9.1): Prometheus, Alertmanager,
+# Grafana, kube-state-metrics, node-exporter and the Prometheus operator. The Grafana address
+# and its admin secret come from the root chart (root/templates/monitoring.yaml).
+#
+# Placement: none of these tolerate the system-node taint, so they run on Karpenter's
+# "general" nodes, as the design says. node-exporter is the exception: it runs on every
+# node, system nodes included, because it reports each node's own CPU, memory and disk.
+
+# EKS runs the control plane for us: the scheduler, controller manager and etcd cannot be
+# scraped, and kube-proxy only serves metrics on the node itself. Turn those off, with
+# their alerts, instead of leaving targets that are always down.
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    windows: false
+
+prometheus:
+  prometheusSpec:
+    # Pick up ServiceMonitors, PodMonitors and rules from every namespace, not only the
+    # ones this chart created: platform services and tenant apps bring their own.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    scrapeConfigSelectorNilUsesHelmValues: false
+    # A lab keeps three days of metrics; the disk is sized for that.
+    retention: 3d
+    retentionSize: 8GB
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: gp3
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 10Gi
+    # Starting values, not measurements.
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+
+alertmanager:
+  # No receivers yet: alerts are visible in the Alertmanager and Grafana UIs only.
+  alertmanagerSpec:
+    replicas: 1
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
+
+grafana:
+  # Dashboards and data sources are files from the chart, so Grafana keeps no state worth
+  # a disk: a restarted Grafana is the same Grafana.
+  persistence:
+    enabled: false
+  # The admin login comes from Secrets Manager through External Secrets (see the root
+  # template), never from Git and never generated anew on each render.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 128Mi
+
+prometheus-node-exporter:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+
+prometheusOperator:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi

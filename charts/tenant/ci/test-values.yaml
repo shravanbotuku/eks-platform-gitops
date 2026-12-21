@@ -1,0 +1,8 @@
+# Made-up tenant so CI can render the chart.
+team: team-web
+app: storefront
+environment: dev
+exposure: external
+size: small
+costCenter: web
+repo: https://github.com/shravanbotuku/eks-platform-apps.git

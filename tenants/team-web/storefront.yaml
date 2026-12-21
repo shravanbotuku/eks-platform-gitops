@@ -1,0 +1,11 @@
+# yaml-language-server: $schema=../schema.json
+# The demo app. Its code, image and deploy values live in the apps repository at
+# team-web/storefront/ (deploy/values-<env>.yaml).
+team: team-web
+app: storefront
+exposure: external
+size: small
+costCenter: web
+repo: https://github.com/shravanbotuku/eks-platform-apps.git
+environments:
+  dev: true

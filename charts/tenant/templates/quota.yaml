@@ -1,0 +1,33 @@
+{{- $size := index .Values.sizes .Values.size }}
+# How much the app may use in total, by its size. Load balancers and node ports are
+# set to zero: traffic comes in only through the shared Ingress load balancers.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: {{ .Values.app }}
+  namespace: {{ .Values.app }}
+spec:
+  hard:
+    {{- range $key, $value := $size }}
+    {{ $key }}: {{ $value | quote }}
+    {{- end }}
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+# Defaults for a container that sets no resources, and the largest a single container
+# may be. The policies still ask every app to set its own values.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: {{ .Values.app }}
+  namespace: {{ .Values.app }}
+spec:
+  limits:
+    - type: Container
+      defaultRequest:
+        cpu: 50m
+        memory: 64Mi
+      default:
+        memory: 256Mi
+      max:
+        memory: {{ index $size "limits.memory" }}

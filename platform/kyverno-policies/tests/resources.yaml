@@ -1,0 +1,153 @@
+# Test resources. Namespace "shop" is a tenant namespace (internal), "web" is a tenant
+# namespace allowed on the internet, "kube-system" is a platform namespace. Labels are in values.yaml.
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: compliant, namespace: shop}
+spec:
+  containers:
+    - name: app
+      image: "registry.example.com/shop/api:1.4.2"
+      securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+      resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: digest, namespace: shop}
+spec:
+  containers:
+    - name: app
+      image: "registry.example.com/shop/api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+      resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: latest-tag, namespace: shop}
+spec:
+  containers:
+    - name: app
+      image: "registry.example.com/shop/api:latest"
+      securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+      resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: no-tag, namespace: shop}
+spec:
+  containers:
+    - name: app
+      image: "registry.example.com:5000/shop/api"
+      securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+      resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: root, namespace: shop}
+spec:
+  containers:
+    - name: app
+      image: "registry.example.com/shop/api:1.4.2"
+      securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+      resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: no-limits, namespace: shop}
+spec:
+  containers:
+    - name: app
+      image: "registry.example.com/shop/api:1.4.2"
+      securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+      resources: {requests: {cpu: 50m, memory: 64Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: writable-fs, namespace: shop}
+spec:
+  containers:
+    - name: app
+      image: "registry.example.com/shop/api:1.4.2"
+      securityContext: {runAsNonRoot: true, allowPrivilegeEscalation: false}
+      resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: escalation, namespace: shop}
+spec:
+  containers:
+    - name: app
+      image: "registry.example.com/shop/api:1.4.2"
+      securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true}
+      resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: platform-pod, namespace: kube-system}
+spec:
+  containers:
+    - name: app
+      image: "registry.example.com/tool:latest"
+---
+# Non-root set once for the whole pod: also compliant.
+apiVersion: v1
+kind: Pod
+metadata: {name: pod-level-non-root, namespace: shop}
+spec:
+  securityContext: {runAsNonRoot: true}
+  containers:
+    - name: app
+      image: "registry.example.com/shop/api:1.4.2"
+      securityContext: {readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+      resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 128Mi}}
+---
+# A Deployment is checked through its pod template (Kyverno generates the rule).
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: latest-deployment, namespace: shop}
+spec:
+  selector: {matchLabels: {app: api}}
+  template:
+    metadata: {labels: {app: api}}
+    spec:
+      containers:
+        - name: app
+          image: "registry.example.com/shop/api:latest"
+          securityContext: {runAsNonRoot: true, readOnlyRootFilesystem: true, allowPrivilegeEscalation: false}
+          resources: {requests: {cpu: 50m, memory: 64Mi}, limits: {memory: 128Mi}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: external-in-internal-ns, namespace: shop}
+spec:
+  ingressClassName: alb-external
+  defaultBackend: {service: {name: api, port: {number: 80}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: internal-ingress, namespace: shop}
+spec:
+  ingressClassName: alb-internal
+  defaultBackend: {service: {name: api, port: {number: 80}}}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: external-ingress, namespace: web}
+spec:
+  ingressClassName: alb-external
+  defaultBackend: {service: {name: frontend, port: {number: 80}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: cluster-ip, namespace: shop}
+spec:
+  selector: {app: api}
+  ports: [{port: 80}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: load-balancer, namespace: shop}
+spec:
+  type: LoadBalancer
+  selector: {app: api}
+  ports: [{port: 80}]

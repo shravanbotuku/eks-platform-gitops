@@ -1,0 +1,10 @@
+# Namespace labels for the test run (the CLI has no cluster to read them from).
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Values
+namespaceSelector:
+  - name: shop
+    labels: {team: team-shop, exposure: internal}
+  - name: web
+    labels: {team: team-web, exposure: external}
+  - name: kube-system
+    labels: {}

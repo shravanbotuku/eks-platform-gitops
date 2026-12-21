@@ -11,7 +11,9 @@ cd "$(dirname "$0")/.."
 # The cluster runs this Kubernetes version; kubeconform checks manifests against its schemas.
 K8S_VERSION="1.36.0"
 
-mapfile -t charts < <(find . -name Chart.yaml -not -path '*/charts/*' -not -path './.git/*' -exec dirname {} \; | sort)
+# Skip subcharts vendored inside a chart (<chart>/charts/<dependency>); the top-level
+# charts/ folder holds our own charts and is included.
+mapfile -t charts < <(find . -name Chart.yaml -not -path './*/charts/*' -not -path './.git/*' -exec dirname {} \; | sort)
 
 if [ "${#charts[@]}" -eq 0 ]; then
   echo "No Helm charts yet; nothing to validate."

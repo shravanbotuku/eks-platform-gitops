@@ -1,0 +1,25 @@
+# Our admission policies: plain manifests, not a chart. Only the files at the top of the
+# folder are applied; tests/ holds the CLI test cases and is not deployed.
+# Wave 3: after Kyverno (wave 1) has installed the policy types.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno-policies
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  source:
+    repoURL: {{ include "root.repoURL" . }}
+    targetRevision: {{ include "root.revision" . }}
+    path: platform/kyverno-policies
+    directory:
+      recurse: false
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    {{- include "root.syncPolicy" . | nindent 4 }}
