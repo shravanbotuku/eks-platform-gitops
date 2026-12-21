@@ -1,0 +1,28 @@
+# Passed in by the root chart (root/templates/platform-config.yaml).
+environment: ""
+clusterName: ""
+karpenterNodeRole: ""
+
+# Settings for the NodePool "general", which runs all tenant apps and monitoring.
+nodePool:
+  # Which purchase options each environment may use. Spot is cheaper but can be taken
+  # back with two minutes' notice; prod stays on on-demand.
+  capacityTypes:
+    dev: [spot, on-demand]
+    qa: [spot, on-demand]
+    prod: [on-demand]
+  # Total size of all nodes in the pool. The lab account allows 8 running vCPUs for
+  # on-demand and 8 for spot, and the two system nodes already use 4 on-demand.
+  limits:
+    cpu: "8"
+    memory: 32Gi
+  # Small and medium sizes keep the lab cheap; t/c/m/r cover burstable, compute,
+  # general and memory-heavy work.
+  instanceCategories: [c, m, r, t]
+  instanceSizes: [small, medium]
+
+ec2NodeClass:
+  # Pinned AMI: nodes change only when this line changes (a PR), and then Karpenter
+  # replaces them as "drifted". Release list: github.com/awslabs/amazon-eks-ami/releases
+  amiAlias: al2023@v20261216
+  rootVolumeSize: 20Gi

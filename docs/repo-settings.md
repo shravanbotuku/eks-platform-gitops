@@ -41,6 +41,7 @@ gh api -X PUT repos/OWNER/REPO/automated-security-fixes
 ## Actions
 
 Selected actions only, full-SHA pinning required, read-only default token, workflows cannot approve PRs.
+Run them in this order: the allow list can only be set once the mode is `selected` (GitHub answers 409 otherwise).
 
 ```bash
 gh api -X PUT repos/OWNER/REPO/actions/permissions \
@@ -52,8 +53,14 @@ gh api -X PUT repos/OWNER/REPO/actions/permissions/selected-actions \
   -F github_owned_allowed=false -F verified_allowed=false \
   -f 'patterns_allowed[]=actions/checkout@*' -f 'patterns_allowed[]=actions/setup-python@*' \
   -f 'patterns_allowed[]=azure/setup-helm@*' -f 'patterns_allowed[]=gitleaks/gitleaks-action@*' \
-  -f 'patterns_allowed[]=raven-actions/actionlint@*' -f 'patterns_allowed[]=zizmorcore/zizmor-action@*'
+  -f 'patterns_allowed[]=raven-actions/actionlint@*' -f 'patterns_allowed[]=zizmorcore/zizmor-action@*' \
+  -f 'patterns_allowed[]=actions/cache@*' -f 'patterns_allowed[]=actions/github-script@*' \
+  -f 'patterns_allowed[]=github/codeql-action/upload-sarif@*'
 ```
+
+The last three are not in our workflows: they are called from inside `raven-actions/actionlint` (cache,
+github-script) and `zizmorcore/zizmor-action` (upload-sarif). The allow list applies to nested actions too, so a
+missing one fails the job at "Set up job".
 
 ```bash
 gh api -X PUT repos/OWNER/REPO/actions/permissions/workflow \
@@ -64,6 +71,7 @@ Each time a workflow adds a new third-party action, add it to the allow list abo
 
 ## Branch ruleset for `main`
 
-Create it only after the first CI run, so the required check names exist. Rules: block deletion, block force
-push, pull request required, required status checks (`yamllint`, `charts`, `gitleaks`, `actionlint`, `zizmor`),
-signed commits, linear history. Use Settings, Rules, New branch ruleset, target `main`, enforcement Active.
+Active, with no bypass actors: block deletion, block force push, linear history, signed commits, pull request
+required (squash only, no approval needed, as there is one maintainer), and the required status checks
+`yamllint`, `charts`, `gitleaks`, `actionlint` and `zizmor`, up to date with `main`. Created with
+`gh api -X POST repos/OWNER/REPO/rulesets` once CI had run, so the check names existed.

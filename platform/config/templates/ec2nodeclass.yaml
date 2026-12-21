@@ -1,0 +1,33 @@
+# EC2NodeClass "general": how each node is built on AWS (AMI, network, disk, metadata).
+apiVersion: karpenter.k8s.aws/v1
+kind: EC2NodeClass
+metadata:
+  name: general
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  # IAM role for the nodes. Created by the infra repo, which also gave it an
+  # EC2_LINUX access entry so the nodes can join the cluster.
+  role: {{ .Values.karpenterNodeRole | quote }}
+  amiSelectorTerms:
+    - alias: {{ .Values.ec2NodeClass.amiAlias }}
+  # The infra repo tags the private subnets and the cluster security group with
+  # karpenter.sh/discovery=<cluster name>; nodes go only there.
+  subnetSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: {{ .Values.clusterName | quote }}
+  securityGroupSelectorTerms:
+    - tags:
+        karpenter.sh/discovery: {{ .Values.clusterName | quote }}
+  metadataOptions:
+    httpEndpoint: enabled
+    httpProtocolIPv6: disabled
+    httpTokens: required # IMDSv2 only
+    httpPutResponseHopLimit: 1 # pods (one network hop away) cannot reach the node's credentials
+  blockDeviceMappings:
+    - deviceName: /dev/xvda # the AL2023 root volume
+      ebs:
+        volumeSize: {{ .Values.ec2NodeClass.rootVolumeSize }}
+        volumeType: gp3
+        encrypted: true # with the account's default EBS key; no key ID in this public repo
+        deleteOnTermination: true

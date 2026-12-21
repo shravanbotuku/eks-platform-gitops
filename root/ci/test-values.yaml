@@ -1,0 +1,7 @@
+# Made-up values so CI can render the chart. Not a real cluster.
+environment: dev
+region: us-east-1
+clusterName: platform-ci
+vpcId: vpc-0abc0abc0abc0abc0
+karpenterNodeRole: platform-ci-karpenter-node
+karpenterInterruptionQueue: platform-ci

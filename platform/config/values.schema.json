@@ -1,0 +1,10 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["environment", "clusterName", "karpenterNodeRole"],
+  "properties": {
+    "environment": {"type": "string", "enum": ["dev", "qa", "prod"]},
+    "clusterName": {"type": "string", "minLength": 1},
+    "karpenterNodeRole": {"type": "string", "minLength": 1}
+  }
+}

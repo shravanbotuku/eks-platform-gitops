@@ -1,0 +1,54 @@
+{{- /* One version for both charts: the CRDs must match the controller. */}}
+{{- $version := "1.15.5" }}
+# Karpenter launches and removes worker nodes to fit pending pods. Wave 0: everything
+# that runs on Karpenter nodes, and the NodePool itself, needs it first.
+#
+# Three sources:
+#   1. karpenter-crd: the CRDs as normal templates, so ArgoCD upgrades them with the
+#      controller (Helm never upgrades a chart's crds/ folder).
+#   2. karpenter: the controller, with skipCrds so the CRDs are not applied twice.
+#   3. this repo, only to read platform/karpenter/values.yaml ($values).
+# No deletion finalizer: removing this Application must not remove the controller
+# while its nodes still exist, or those EC2 instances would be left running.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: karpenter
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  project: platform
+  sources:
+    - repoURL: oci://public.ecr.aws/karpenter/karpenter-crd
+      targetRevision: {{ $version | quote }}
+      path: .
+      helm:
+        releaseName: karpenter-crd
+        valuesObject:
+          additionalAnnotations:
+            # Deleting a CRD deletes every NodePool and NodeClaim with it. Keep the CRDs
+            # even if this Application is removed or deleted.
+            argocd.argoproj.io/sync-options: Prune=false,Delete=false
+    - repoURL: oci://public.ecr.aws/karpenter/karpenter
+      targetRevision: {{ $version | quote }}
+      path: .
+      helm:
+        # The release name sets the service account name, which must be "karpenter":
+        # the infra repo's Pod Identity association is bound to kube-system/karpenter.
+        releaseName: karpenter
+        skipCrds: true
+        valueFiles:
+          - $values/platform/karpenter/values.yaml
+        valuesObject:
+          settings:
+            clusterName: {{ .Values.clusterName | quote }}
+            interruptionQueue: {{ .Values.karpenterInterruptionQueue | quote }}
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: {{ include "root.revision" . }}
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  syncPolicy:
+    {{- include "root.syncPolicy" . | nindent 4 }}

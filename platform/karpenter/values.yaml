@@ -1,0 +1,24 @@
+# Values for the upstream karpenter chart. The cluster name and interruption queue
+# come from the root chart (root/templates/karpenter.yaml); everything else is here.
+# The chart's defaults already give: 2 replicas, a PodDisruptionBudget, spread across
+# zones and hosts, a CriticalAddonsOnly toleration, and the image pinned by digest.
+
+# Run only on the tainted system nodes: Karpenter cannot run on nodes it manages.
+nodeSelector:
+  kubernetes.io/os: linux
+  node-role: system
+
+serviceAccount:
+  name: karpenter # must match the Pod Identity association in the infra repo
+
+controller:
+  # Starting values for two small system nodes, not measurements. The getting-started
+  # guide uses 1 CPU / 1Gi, sized for large clusters. Tune from real usage.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi # memory only: a CPU limit would throttle it under load
+
+logLevel: info
