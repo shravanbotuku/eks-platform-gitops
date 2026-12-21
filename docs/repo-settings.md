@@ -53,8 +53,14 @@ gh api -X PUT repos/OWNER/REPO/actions/permissions/selected-actions \
   -F github_owned_allowed=false -F verified_allowed=false \
   -f 'patterns_allowed[]=actions/checkout@*' -f 'patterns_allowed[]=actions/setup-python@*' \
   -f 'patterns_allowed[]=azure/setup-helm@*' -f 'patterns_allowed[]=gitleaks/gitleaks-action@*' \
-  -f 'patterns_allowed[]=raven-actions/actionlint@*' -f 'patterns_allowed[]=zizmorcore/zizmor-action@*'
+  -f 'patterns_allowed[]=raven-actions/actionlint@*' -f 'patterns_allowed[]=zizmorcore/zizmor-action@*' \
+  -f 'patterns_allowed[]=actions/cache@*' -f 'patterns_allowed[]=actions/github-script@*' \
+  -f 'patterns_allowed[]=github/codeql-action/upload-sarif@*'
 ```
+
+The last three are not in our workflows: they are called from inside `raven-actions/actionlint` (cache,
+github-script) and `zizmorcore/zizmor-action` (upload-sarif). The allow list applies to nested actions too, so a
+missing one fails the job at "Set up job".
 
 ```bash
 gh api -X PUT repos/OWNER/REPO/actions/permissions/workflow \
