@@ -1,4 +1,6 @@
 # Made-up values so CI can render the chart. Not a real cluster.
 environment: dev
+region: us-east-1
 clusterName: platform-ci
 karpenterNodeRole: platform-ci-karpenter-node
+domain: lab.example.com

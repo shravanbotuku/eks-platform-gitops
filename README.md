@@ -1,6 +1,6 @@
 # eks-platform-gitops
 
-> Work in progress. The root chart and Karpenter are written but not yet synced to a cluster.
+> Work in progress. The root chart, Karpenter and the ingress, DNS and secrets services are written but not yet synced to a cluster.
 > Nothing here is a measured result yet.
 
 Platform services, policies and tenancy for a multi-team EKS platform, deployed by ArgoCD. This is the second
@@ -21,12 +21,12 @@ infra repo passes those in as Helm values to the root chart.
 ```
 root/                 the only thing ArgoCD points at: one template per service, plus the project
 platform/<service>/   values for each service; charts come from upstream at a pinned version
-platform/config/      NodePool, EC2NodeClass, later StorageClasses, IngressClasses, ClusterSecretStore
+platform/config/      NodePool, EC2NodeClass, StorageClasses, IngressClasses, ClusterSecretStore, ArgoCD address
 platform/kyverno-policies/   later: Kyverno ClusterPolicies and CLI tests
 charts/tenant/        later: namespace bundle (labels, quota, LimitRange, NetworkPolicy, RBAC)
 charts/app/           later: golden-path application chart
 tenants/              later: one onboarding file per app, with a JSON schema
-docs/                 how things work, onboarding guide
+docs/                 how things work (platform, ingress, DNS and secrets), onboarding guide
 ```
 
 ## Checks on every pull request

@@ -1,0 +1,49 @@
+# The AWS Load Balancer Controller turns Ingress objects into Application Load Balancers.
+# Terraform creates no load balancer: this controller does, so ALBs live and die with Git.
+# Wave 2: after External Secrets, before the IngressClasses and ingresses in platform-config.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: aws-load-balancer-controller
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: platform
+  sources:
+    - repoURL: https://aws.github.io/eks-charts
+      chart: aws-load-balancer-controller
+      targetRevision: "3.8.0"
+      helm:
+        releaseName: aws-load-balancer-controller
+        ignoreMissingValueFiles: true
+        valueFiles:
+          - $values/platform/aws-load-balancer-controller/values.yaml
+          - $values/platform/aws-load-balancer-controller/values-{{ .Values.environment }}.yaml
+        valuesObject:
+          clusterName: {{ .Values.clusterName | quote }}
+          region: {{ .Values.region | quote }}
+          vpcId: {{ .Values.vpcId | quote }}
+    - repoURL: {{ include "root.repoURL" . }}
+      targetRevision: {{ include "root.revision" . }}
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kube-system
+  # The chart makes a new self-signed webhook certificate on every render, which ArgoCD
+  # would report as drift forever. Ignore the certificate and the CA copies of it.
+  ignoreDifferences:
+    - kind: Secret
+      name: aws-load-balancer-tls
+      jsonPointers:
+        - /data
+    - group: admissionregistration.k8s.io
+      kind: MutatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+    - group: admissionregistration.k8s.io
+      kind: ValidatingWebhookConfiguration
+      jqPathExpressions:
+        - .webhooks[]?.clientConfig.caBundle
+  syncPolicy:
+    {{- include "root.syncPolicy" . | nindent 4 }}

@@ -1,0 +1,5 @@
+# An environment with no DNS zone: the address and the login secret are left out.
+environment: qa
+region: us-east-1
+clusterName: platform-ci-qa
+karpenterNodeRole: platform-ci-qa-karpenter-node

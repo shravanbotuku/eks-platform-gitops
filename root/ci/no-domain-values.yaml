@@ -1,0 +1,7 @@
+# An environment with no DNS zone (qa): no ExternalDNS Application, and an empty domain for the config.
+environment: qa
+region: us-east-1
+clusterName: platform-ci-qa
+vpcId: vpc-0abc0abc0abc0abc0
+karpenterNodeRole: platform-ci-qa-karpenter-node
+karpenterInterruptionQueue: platform-ci-qa

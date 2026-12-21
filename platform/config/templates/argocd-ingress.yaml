@@ -1,0 +1,37 @@
+{{- if .Values.domain }}
+# The ArgoCD web address: https://argocd.<domain>, on the internal load balancer, so it is
+# reachable only over the Client VPN. ExternalDNS publishes the name; the controller finds
+# the ACM certificate by this host name (created in the infra repo), so no certificate ARN
+# is stored here.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: argocd
+  namespace: argocd
+  annotations:
+    # Send traffic straight to the pod IPs (the ALB sits in the VPC).
+    alb.ingress.kubernetes.io/target-type: ip
+    # argocd-server serves HTTPS itself, so the ALB talks HTTPS to it. The ALB does not
+    # check that certificate, which is fine inside the VPC.
+    alb.ingress.kubernetes.io/backend-protocol: HTTPS
+    alb.ingress.kubernetes.io/healthcheck-path: /healthz
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  ingressClassName: alb-internal
+  tls:
+    - hosts:
+        - {{ .Values.argocd.hostname }}.{{ .Values.domain }}
+  rules:
+    - host: {{ .Values.argocd.hostname }}.{{ .Values.domain }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  number: 443
+{{- end }}
