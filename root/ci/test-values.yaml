@@ -9,3 +9,6 @@ loadBalancerCidrs:
   external: [10.0.0.0/24, 10.0.1.0/24]
 domains:
   dev: lab.example.com
+imageRegistry: registry.example.com
+accessLogsBucket: platform-ci-alb-logs
+argocdGithubLogin: true

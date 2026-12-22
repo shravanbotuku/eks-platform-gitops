@@ -4,3 +4,5 @@ region: us-east-1
 clusterName: platform-ci
 karpenterNodeRole: platform-ci-karpenter-node
 domain: lab.example.com
+accessLogsBucket: platform-ci-alb-logs
+argocdGithubLogin: true

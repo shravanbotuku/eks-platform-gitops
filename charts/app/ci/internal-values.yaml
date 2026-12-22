@@ -4,8 +4,9 @@ application: loan-review
 team: team-operations
 exposure: internal
 domain: lab.example.com
+imageRegistry: registry.example.com
 image:
-  repository: registry.example.com/loan-review-decision-engine
+  repository: loan-review-decision-engine
   tag: "1.2.0"
 metrics:
   enabled: false

@@ -11,6 +11,7 @@
     "exposure": {"type": "string", "enum": ["external", "internal", "private"]},
     "edge": {"type": "boolean"},
     "domain": {"type": "string"},
+    "imageRegistry": {"type": "string", "pattern": "^([a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]+)?)?$"},
     "image": {
       "type": "object",
       "additionalProperties": false,

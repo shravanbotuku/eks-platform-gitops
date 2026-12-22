@@ -38,6 +38,10 @@ secretStore: aws-secrets-manager
 # An empty domain (no zone) switches off the ArgoCD address and the GitHub login secret.
 region: ""
 domain: ""
+# Also from the root chart; empty or false leaves the feature out.
+webAclArn: "" # web firewall of the external load balancer
+accessLogsBucket: "" # S3 bucket for the access logs of both load balancers
+argocdGithubLogin: false # creates the secret for ArgoCD's GitHub login (needs a domain too)
 argocd:
   # The address is argocd.<domain>.
   hostname: argocd

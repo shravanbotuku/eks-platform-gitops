@@ -17,6 +17,13 @@ spec:
   loadBalancerAttributes:
     - key: routing.http.drop_invalid_header_fields.enabled
       value: "true"
+    {{- with .Values.accessLogsBucket }}
+    # No prefix: the bucket's policy accepts only the default path.
+    - key: access_logs.s3.enabled
+      value: "true"
+    - key: access_logs.s3.bucket
+      value: {{ . | quote }}
+    {{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: IngressClass
@@ -43,6 +50,10 @@ spec:
   ipAddressType: ipv4
   group:
     name: external
+  {{- with .Values.webAclArn }}
+  # The web firewall (AWS WAF) checks every request from the internet.
+  wafv2AclArn: {{ . | quote }}
+  {{- end }}
   namespaceSelector:
     matchLabels:
       exposure: external
@@ -50,6 +61,13 @@ spec:
   loadBalancerAttributes:
     - key: routing.http.drop_invalid_header_fields.enabled
       value: "true"
+    {{- with .Values.accessLogsBucket }}
+    # No prefix: the bucket's policy accepts only the default path.
+    - key: access_logs.s3.enabled
+      value: "true"
+    - key: access_logs.s3.bucket
+      value: {{ . | quote }}
+    {{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: IngressClass

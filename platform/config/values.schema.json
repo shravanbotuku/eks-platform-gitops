@@ -7,6 +7,9 @@
     "region": {"type": "string", "minLength": 1},
     "clusterName": {"type": "string", "minLength": 1},
     "karpenterNodeRole": {"type": "string", "minLength": 1},
-    "domain": {"type": "string"}
+    "domain": {"type": "string"},
+    "webAclArn": {"type": "string"},
+    "accessLogsBucket": {"type": "string"},
+    "argocdGithubLogin": {"type": "boolean"}
   }
 }
