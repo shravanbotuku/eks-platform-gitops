@@ -7,5 +7,5 @@ exposure: external
 edge: true
 domain: lab.example.com
 image:
-  repository: registry.example.com/loan-portal/web
+  repository: registry.example.com/loan-portal-web
   digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
