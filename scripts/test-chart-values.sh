@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Proves that the app and tenant charts refuse wrong values instead of ignoring them, and that
-# secrets, the load balancer ranges and the DNS zone end up in the manifests as intended.
+# Proves that the charts refuse wrong values instead of ignoring them, and that secrets and the
+# optional values from the infra repo end up in the manifests as intended, set and empty.
 # Needs helm on the PATH. Runs in CI; also works locally.
 set -euo pipefail
 
@@ -10,9 +10,10 @@ failed=0
 
 # $1 chart, $2 the word the error must contain, $3... extra helm arguments
 refused() {
-  local chart="$1" word="$2" out
+  local chart="$1" word="$2" dir="charts/$1" out
+  [ "${chart}" != root ] || dir=root
   shift 2
-  if out="$(helm template test "charts/${chart}" --values "charts/${chart}/ci/test-values.yaml" "$@" 2>&1)"; then
+  if out="$(helm template test "${dir}" --values "${dir}/ci/test-values.yaml" "$@" 2>&1)"; then
     echo "FAILED: ${chart} accepted: $*"
     failed=1
   elif ! grep -qF "${word}" <<< "${out}"; then
@@ -66,6 +67,41 @@ count "with a zone it reaches the platform config and the tenants" 2 '^ +domain:
 root="$(helm template test root --values root/ci/no-domain-values.yaml)"
 count "without a zone there is no ExternalDNS Application" 0 '^  name: external-dns$' "${root}"
 count "without a zone the domain is empty" 2 '^ +domain: ""$' "${root}"
+
+# Optional values from the infra repo: each one set and empty.
+# The fake ARN is built here: a written-out 12-digit account number would trip the gitleaks rule.
+arn="arn:aws:wafv2:us-east-1:$(printf '1%.0s' {1..12}):regional/webacl/example/example"
+refused root webAclArn --set webAclArn=my-firewall
+refused root argocdGithubLogin --set argocdGithubLogin=maybe
+refused app "without a registry host" --set imageRegistry=registry.example.com --set image.repository=other.example.com/web
+
+root="$(helm template test root --values root/ci/test-values.yaml --set "webAclArn=${arn}")"
+count "the root chart passes the registry to the tenants" 1 '^ +imageRegistry: "registry\.example\.com"$' "${root}"
+count "the root chart passes the firewall" 1 "^ +webAclArn: \"${arn}\"$" "${root}"
+count "the root chart passes the log bucket" 1 '^ +accessLogsBucket: "platform-ci-alb-logs"$' "${root}"
+count "the root chart passes the login switch" 1 '^ +argocdGithubLogin: true$' "${root}"
+root="$(helm template test root --values root/ci/no-domain-values.yaml)"
+count "without them the root chart passes empty values" 4 '^ +(imageRegistry|webAclArn|accessLogsBucket): ""$|^ +argocdGithubLogin: false$' "${root}"
+
+tenant="$(helm template test charts/tenant --values charts/tenant/ci/test-values.yaml)"
+count "every service gets the registry" 3 '^ +imageRegistry: "registry\.example\.com"$' "${tenant}"
+app="$(helm template test charts/app --values charts/app/ci/internal-values.yaml)"
+count "the registry goes in front of the image name" 1 'image: "registry\.example\.com/loan-review-decision-engine:1\.2\.0"$' "${app}"
+app="$(helm template test charts/app --values charts/app/ci/internal-values.yaml --set imageRegistry=)"
+count "without a registry the image name stays as it is" 1 'image: "loan-review-decision-engine:1\.2\.0"$' "${app}"
+
+config="$(helm template test platform/config --values platform/config/ci/test-values.yaml --set "webAclArn=${arn}")"
+count "the firewall is on one load balancer class" 1 '^  wafv2AclArn: ' "${config}"
+external="$(sed -n '/^kind: IngressClassParams/,/^---/p' <<< "${config}" | sed -n '/^  name: alb-external/,/^---/p')"
+count "and that class is the external one" 1 '^  wafv2AclArn: ' "${external}"
+count "access logs are on for both classes" 2 'key: access_logs\.s3\.enabled' "${config}"
+count "both classes name the bucket" 2 'value: "platform-ci-alb-logs"' "${config}"
+count "GitHub login has its secret" 1 '^kind: ExternalSecret' "${config}"
+config="$(helm template test platform/config --values platform/config/ci/test-values.yaml --set accessLogsBucket= --set argocdGithubLogin=false)"
+count "without values there is no firewall, log setting or login secret" 0 'wafv2AclArn|access_logs|^kind: ExternalSecret' "${config}"
+count "the ArgoCD address does not depend on GitHub login" 1 '^kind: Ingress$' "${config}"
+config="$(helm template test platform/config --values platform/config/ci/no-domain-values.yaml --set argocdGithubLogin=true)"
+count "GitHub login without a zone creates no secret" 0 '^kind: ExternalSecret' "${config}"
 
 [ "${failed}" = 0 ] || exit 1
 echo "Chart value tests passed"

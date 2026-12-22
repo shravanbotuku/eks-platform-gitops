@@ -137,6 +137,10 @@ policies, so the chart and the policies cannot drift apart unnoticed.
 shows as an error in ArgoCD, instead of silently using the default.
 [scripts/test-chart-values.sh](../scripts/test-chart-values.sh) proves it in CI.
 
+**Images.** A deploy file names the image without a registry host: `repository: loan-portal-web`. The platform puts
+the registry in front, because its address contains the AWS account ID and the deploy repositories are public.
+While the platform sets a registry, a name that brings its own host fails the render.
+
 **Secrets.** `env` holds plain settings only; the deploy repositories are public. A secret setting goes in
 `secretEnv`, which is empty by default and names a Kubernetes Secret in the application's namespace:
 

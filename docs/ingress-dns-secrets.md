@@ -22,6 +22,12 @@ laptop on the Client VPN
 Terraform creates no load balancer and no DNS record. They exist because an Ingress exists, so they are
 removed with it.
 
+**Firewall and access logs.** Two optional values from the infra repo set these for every Ingress at once, on the
+ingress classes. `webAclArn` puts the web firewall (AWS WAF) on the external load balancer only. `accessLogsBucket`
+turns on access logs for both load balancers. Both values contain the account ID, so they are never written here.
+Clearing a value later does not switch the feature off on a load balancer that already exists: the controller
+leaves settings alone when they are missing.
+
 ## DNS: a delegated sub-zone
 
 Each environment publishes its names in its own Route 53 hosted zone, a sub-domain of the personal domain,
@@ -62,7 +68,9 @@ First use: the GitHub OAuth app for the ArgoCD login. Its client ID and secret a
 `argocd-dex-github` in the `argocd` namespace, which ArgoCD's Dex reads. Dex itself and the sign-in rules are
 set in the ArgoCD install (infra repo): only the owner's GitHub user (matched by its numeric user ID, not by a
 GitHub organization or team) is admin, everyone else gets no permissions,
-and the local admin account stays as a break-glass login.
+and the local admin account stays as a break-glass login. The `ExternalSecret` is created only when the infra repo
+passes `argocdGithubLogin: true` and there is a domain; otherwise it would wait for an entry that does not exist, and an
+unhealthy `platform-config` holds back the waves after it.
 
 ## What the infra repo must provide
 
@@ -99,6 +107,8 @@ Not run yet. Real results will be recorded here:
 - [ ] The internal ALB appears when the ArgoCD Ingress is applied (time from sync to active)
 - [ ] ExternalDNS creates `argocd.<zone>`; the name resolves; the page loads over the VPN with a valid certificate
 - [ ] HTTP redirects to HTTPS
+- [ ] The web firewall is attached to the external load balancer and not to the internal one
+- [ ] Access logs of both load balancers arrive in the bucket
 - [ ] The `ExternalSecret` becomes `Ready` and the Secret `argocd-dex-github` exists
 - [ ] Sign in with GitHub works for the owner's user; another GitHub user can sign in but sees nothing
 - [ ] A PVC without a class binds a `gp3` volume

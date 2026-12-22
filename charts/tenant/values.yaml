@@ -19,6 +19,9 @@ deployRepo: ""
 #     edge: true
 services: {}
 
+# The registry host put in front of every service's image name (the root chart passes it in).
+imageRegistry: ""
+
 # The address ranges of the subnets each load balancer sits in (the root chart passes them in).
 # Only useful for subnets that hold no pods: an address range cannot tell a pod from the load
 # balancer. Empty means the edge service's port accepts any source.

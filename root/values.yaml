@@ -23,3 +23,12 @@ loadBalancerCidrs:
 # environment has a Route 53 zone. Without one there is no ExternalDNS and no public or internal
 # address for ArgoCD, Grafana or the tenants (kubectl port-forward still works).
 domains: {}
+
+# Optional, passed in by the infra repo. They contain the account ID, so they are never written here.
+# Empty (or false) switches the feature off.
+imageRegistry: "" # the ECR host, put in front of every service's image name
+webAclArn: "" # the web firewall (AWS WAF) of the external load balancer
+accessLogsBucket: "" # the S3 bucket for the access logs of both load balancers
+
+# Optional. True when the infra repo has set up ArgoCD's GitHub login; creates its secret.
+argocdGithubLogin: false

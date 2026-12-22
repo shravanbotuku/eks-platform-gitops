@@ -27,6 +27,9 @@ spec:
         clusterName: {{ .Values.clusterName | quote }}
         karpenterNodeRole: {{ .Values.karpenterNodeRole | quote }}
         domain: {{ get .Values.domains .Values.environment | default "" | quote }}
+        webAclArn: {{ .Values.webAclArn | quote }}
+        accessLogsBucket: {{ .Values.accessLogsBucket | quote }}
+        argocdGithubLogin: {{ .Values.argocdGithubLogin }}
   destination:
     server: https://kubernetes.default.svc
     namespace: kube-system

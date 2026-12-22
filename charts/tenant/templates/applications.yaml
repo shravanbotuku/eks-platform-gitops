@@ -32,6 +32,7 @@ spec:
           exposure: {{ $.Values.exposure }}
           edge: {{ $service.edge | default false }}
           domain: {{ $.Values.domain | quote }}
+          imageRegistry: {{ $.Values.imageRegistry | quote }}
     - repoURL: {{ $.Values.deployRepo }}
       targetRevision: main
       ref: values

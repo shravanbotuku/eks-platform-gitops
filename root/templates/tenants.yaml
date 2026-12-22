@@ -75,6 +75,7 @@ spec:
             environment: {{ .Values.environment }}
             domain: {{ $domain | quote }}
             gitopsRevision: {{ include "root.revision" . }}
+            imageRegistry: {{ .Values.imageRegistry | quote }}
             loadBalancerCidrs:
               {{- toYaml .Values.loadBalancerCidrs | nindent 14 }}
       destination:
