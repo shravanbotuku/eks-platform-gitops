@@ -51,9 +51,18 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.port }}
-          {{- with .Values.env }}
+          {{- if or .Values.env .Values.secretEnv }}
           env:
+            {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}
+            {{- end }}
+            {{- range .Values.secretEnv }}
+            - name: {{ .name | quote }}
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .secret | quote }}
+                  key: {{ .key | quote }}
+            {{- end }}
           {{- end }}
           # Ready: receives traffic. Live: restarted if it stops answering.
           readinessProbe:

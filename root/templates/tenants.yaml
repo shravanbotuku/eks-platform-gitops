@@ -75,6 +75,8 @@ spec:
             environment: {{ .Values.environment }}
             domain: {{ $domain | quote }}
             gitopsRevision: {{ include "root.revision" . }}
+            loadBalancerCidrs:
+              {{- toYaml .Values.loadBalancerCidrs | nindent 14 }}
       destination:
         server: https://kubernetes.default.svc
         namespace: {{`'{{ .app }}'`}}

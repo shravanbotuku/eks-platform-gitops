@@ -1,6 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Values of one service. Unknown keys are refused, so a typo fails instead of being ignored.",
   "type": "object",
+  "additionalProperties": false,
   "required": ["app", "application", "team", "exposure", "image", "port"],
   "properties": {
     "app": {"type": "string", "minLength": 1},
@@ -8,8 +10,10 @@
     "team": {"type": "string", "minLength": 1},
     "exposure": {"type": "string", "enum": ["external", "internal", "private"]},
     "edge": {"type": "boolean"},
+    "domain": {"type": "string"},
     "image": {
       "type": "object",
+      "additionalProperties": false,
       "required": ["repository"],
       "properties": {
         "repository": {"type": "string", "minLength": 1},
@@ -20,24 +24,73 @@
     "port": {"type": "integer", "minimum": 1024, "maximum": 65535},
     "replicas": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "min": {"type": "integer", "minimum": 1},
-        "max": {"type": "integer", "minimum": 1}
+        "max": {"type": "integer", "minimum": 1},
+        "targetCPUUtilizationPercentage": {"type": "integer", "minimum": 1, "maximum": 100}
+      }
+    },
+    "resources": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "requests": {"$ref": "#/definitions/quantities"},
+        "limits": {"$ref": "#/definitions/quantities"}
       }
     },
     "probes": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
-        "liveness": {"type": "string", "pattern": "^/"},
-        "readiness": {"type": "string", "pattern": "^/"}
+        "liveness": {"$ref": "#/definitions/urlPath"},
+        "readiness": {"$ref": "#/definitions/urlPath"}
+      }
+    },
+    "env": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "value"],
+        "properties": {
+          "name": {"$ref": "#/definitions/envName"},
+          "value": {"type": "string"}
+        }
+      }
+    },
+    "secretEnv": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "secret", "key"],
+        "properties": {
+          "name": {"$ref": "#/definitions/envName"},
+          "secret": {"type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"},
+          "key": {"type": "string", "pattern": "^[A-Za-z0-9._-]+$"}
+        }
       }
     },
     "runAsUser": {"type": "integer", "minimum": 1},
     "metrics": {
       "type": "object",
+      "additionalProperties": false,
       "properties": {
         "enabled": {"type": "boolean"},
-        "path": {"type": "string", "pattern": "^/[A-Za-z0-9/_.-]*$"}
+        "path": {"$ref": "#/definitions/urlPath"}
+      }
+    }
+  },
+  "definitions": {
+    "urlPath": {"type": "string", "pattern": "^/[A-Za-z0-9/_.-]*$"},
+    "envName": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+    "quantities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cpu": {"type": ["string", "number"]},
+        "memory": {"type": "string"}
       }
     }
   }

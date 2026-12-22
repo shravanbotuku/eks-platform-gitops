@@ -106,7 +106,10 @@ HTTPS out leaves out private addresses, so `web` cannot go around this through t
 **Limit:** `loan-review` `api` is also the edge service, and the load balancer rule opens the edge's `http`
 port to any source address. On the called side, `allowFrom` therefore only narrows services that are not the
 edge; for `api` it is the caller's egress rules that do the blocking. Every tenant namespace has those rules,
-the platform's own namespaces do not. Closing it needs the load balancer's subnet ranges from the infra repo.
+the platform's own namespaces do not. The root chart accepts `loadBalancerCidrs` to limit the edge port to the
+load balancer's subnets; nothing passes it yet. It works for the external load balancer, which has the public
+subnets to itself. The internal one shares the private subnets with the pods, so `loan-review` first needs
+subnets of its own for that load balancer in the infra repo.
 
 [scripts/test-network-rules.sh](../scripts/test-network-rules.sh) runs in CI. It renders every tenant
 bundle, reads the selectors and ports of the rules, and checks that each call has both halves and that the
@@ -131,6 +134,24 @@ non-root user, read-only filesystem with a `/tmp` volume, no privilege escalatio
 seccomp on, requests and a memory limit, liveness (`/healthz`) and readiness (`/readyz`) probes, two or
 more pods spread over zones, no Kubernetes API token. CI renders the chart and runs it through the
 policies, so the chart and the policies cannot drift apart unnoticed.
+
+**Wrong values fail.** The chart's schema refuses unknown keys, so a misspelled setting stops the render and
+shows as an error in ArgoCD, instead of silently using the default.
+[scripts/test-chart-values.sh](../scripts/test-chart-values.sh) proves it in CI.
+
+**Secrets.** `env` holds plain settings only; the deploy repositories are public. A secret setting goes in
+`secretEnv`, which is empty by default and names a Kubernetes Secret in the application's namespace:
+
+```yaml
+secretEnv:
+  - name: DATABASE_PASSWORD # the variable the service reads
+    secret: api-database    # the Secret's name
+    key: password           # the entry inside it
+```
+
+The Secret comes from AWS Secrets Manager through an ExternalSecret that the platform adds; a service cannot
+create one from its deploy repository. None exists yet: the first are the loan-review database users, once
+there is a database. A pod waits while its Secret is missing, and needs a restart to pick up a changed value.
 
 ## Admission policies (Kyverno)
 

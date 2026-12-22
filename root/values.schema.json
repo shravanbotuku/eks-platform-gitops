@@ -12,6 +12,17 @@
     "karpenterNodeRole": {"type": "string", "minLength": 1},
     "karpenterInterruptionQueue": {"type": "string", "minLength": 1},
     "gitopsRevision": {"type": "string", "minLength": 1},
+    "loadBalancerCidrs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "external": {"$ref": "#/definitions/cidrs"},
+        "internal": {"$ref": "#/definitions/cidrs"}
+      }
+    },
     "domains": {"type": "object", "additionalProperties": {"type": "string", "pattern": "^[a-z0-9]([a-z0-9.-]*[a-z0-9])?\\.[a-z]{2,}$"}}
+  },
+  "definitions": {
+    "cidrs": {"type": "array", "items": {"type": "string", "pattern": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/(1[6-9]|2[0-8])$"}}
   }
 }

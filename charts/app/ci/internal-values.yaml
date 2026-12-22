@@ -9,3 +9,10 @@ image:
   tag: "1.2.0"
 metrics:
   enabled: false
+env:
+  - name: LOG_LEVEL
+    value: info
+secretEnv:
+  - name: DATABASE_PASSWORD
+    secret: decision-engine-database
+    key: password
