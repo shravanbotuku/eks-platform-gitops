@@ -103,13 +103,11 @@ NetworkPolicy in the calling namespace. Each names one calling service, one call
 port only. `web` is not listed, so its own namespace's egress rules stop it from calling `loan-review`.
 HTTPS out leaves out private addresses, so `web` cannot go around this through the internal load balancer.
 
-**Limit:** `loan-review` `api` is also the edge service, and the load balancer rule opens the edge's `http`
-port to any source address. On the called side, `allowFrom` therefore only narrows services that are not the
-edge; for `api` it is the caller's egress rules that do the blocking. Every tenant namespace has those rules,
-the platform's own namespaces do not. The root chart accepts `loadBalancerCidrs` to limit the edge port to the
-load balancer's subnets; nothing passes it yet. It works for the external load balancer, which has the public
-subnets to itself. The internal one shares the private subnets with the pods, so `loan-review` first needs
-subnets of its own for that load balancer in the infra repo.
+`loan-review` `api` is also the edge service, so its `http` port is open to the load balancer as well. The infra
+repo passes the ranges of the load balancers' subnets (`loadBalancerCidrs`), and the edge rule lets only those in.
+No pods run in those subnets: the internal load balancer has its own, the external one uses the public subnets.
+If the ranges were empty, the port would accept any source and only the caller's egress rules would block a call;
+the infra repo stops its plan when it finds no such subnets.
 
 [scripts/test-network-rules.sh](../scripts/test-network-rules.sh) runs in CI. It renders every tenant
 bundle, reads the selectors and ports of the rules, and checks that each call has both halves and that the
@@ -227,6 +225,8 @@ Not run yet. To be recorded at the rebuild, with real output only:
 - [ ] Service port 80 to container port 8080 works across namespaces: AWS documents that the two must be equal for
       network policies, while the controller's source resolves the difference. If it fails, make both 8080
 - [ ] A `loan-portal` pod cannot reach `https://loan-review.<zone>` through the internal load balancer
+- [ ] The edge rules list the load balancer subnet ranges, and a pod in `default` cannot reach
+      `loan-review` `api` (`monitoring` can, to collect metrics)
 - [ ] Named ports (`http`) work in the NetworkPolicies with the VPC CNI agent; if not, switch the rules to the numeric port
 - [ ] Prometheus targets are up; no always-down control-plane targets
 - [ ] Grafana login works with the Secrets Manager password, over the VPN
