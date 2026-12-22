@@ -66,6 +66,9 @@ jobs:
       - name: Test the network rules between applications
         run: scripts/test-network-rules.sh
 
+      - name: Test that the charts refuse wrong values
+        run: scripts/test-chart-values.sh
+
   policies:
     runs-on: ubuntu-latest
     timeout-minutes: 10

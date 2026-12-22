@@ -34,7 +34,16 @@ probes:
   liveness: /healthz # restart the pod if this stops answering
   readiness: /readyz # send traffic only while this answers; the load balancer checks it too
 
+# Plain settings, as a list of {name, value}. Never a password: the deploy repositories are public.
 env: []
+
+# Settings read from a Kubernetes Secret in the application's namespace, off by default. The Secret
+# itself is not made here: the platform creates it from AWS Secrets Manager (External Secrets).
+# A pod does not start while its Secret or key is missing, and reads a changed value only on restart.
+#   - name: DATABASE_PASSWORD  the variable the service reads
+#     secret: api-database     the Secret's name
+#     key: password            the entry inside it
+secretEnv: []
 
 # The image's numeric non-root user. Pod Security "restricted" needs a non-root user.
 runAsUser: 10001

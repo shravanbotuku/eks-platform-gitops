@@ -19,6 +19,13 @@ deployRepo: ""
 #     edge: true
 services: {}
 
+# The address ranges of the subnets each load balancer sits in (the root chart passes them in).
+# Only useful for subnets that hold no pods: an address range cannot tell a pod from the load
+# balancer. Empty means the edge service's port accepts any source.
+loadBalancerCidrs:
+  external: []
+  internal: []
+
 # Also present in the tenant file; only the root chart's ApplicationSet reads it.
 environments: {}
 

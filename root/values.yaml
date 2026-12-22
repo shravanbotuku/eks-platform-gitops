@@ -13,6 +13,12 @@ karpenterInterruptionQueue: ""
 # that pointer moves (a PR in the infra repo).
 gitopsRevision: main
 
+# Optional. Address ranges of the subnets the load balancers sit in, passed in by the infra repo.
+# They limit who may reach an application's edge service (charts/tenant, networkpolicies.yaml).
+loadBalancerCidrs:
+  external: []
+  internal: []
+
 # DNS zone each environment publishes its names in: a delegated Route 53 sub-zone.
 # A public domain name is not an account identifier. An environment without an entry
 # gets no ExternalDNS and no ArgoCD address (kubectl port-forward still works).

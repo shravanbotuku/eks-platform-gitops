@@ -85,6 +85,8 @@ spec:
 # addresses inside the VPC. Only the application's edge service (label
 # app.kubernetes.io/role: edge, set by charts/app) is open to it, and only on its named port
 # "http". The other services are reachable from inside the namespace only.
+# loadBalancerCidrs narrows the source to the load balancer's subnets. While it is empty the port
+# accepts any source, and a call from another application is stopped by the caller's egress rules.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -98,4 +100,11 @@ spec:
   ingress:
     - ports:
         - {protocol: TCP, port: http}
+      {{- with get .Values.loadBalancerCidrs .Values.exposure }}
+      from:
+        {{- range . }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      {{- end }}
 {{- end }}

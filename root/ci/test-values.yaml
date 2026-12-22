@@ -5,3 +5,5 @@ clusterName: platform-ci
 vpcId: vpc-0abc0abc0abc0abc0
 karpenterNodeRole: platform-ci-karpenter-node
 karpenterInterruptionQueue: platform-ci
+loadBalancerCidrs:
+  external: [10.0.0.0/24, 10.0.1.0/24]

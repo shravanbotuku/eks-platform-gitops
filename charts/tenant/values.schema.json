@@ -1,27 +1,70 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
+  "title": "Values of one tenant bundle: the tenant file plus what the root chart sets. Unknown keys are refused.",
   "type": "object",
+  "additionalProperties": false,
   "required": ["team", "app", "environment", "exposure", "size", "costCenter", "deployRepo", "services"],
   "properties": {
     "team": {"type": "string", "pattern": "^team-[a-z0-9-]+$"},
-    "app": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"},
+    "app": {"$ref": "#/definitions/name"},
     "environment": {"type": "string", "enum": ["dev", "qa", "prod"]},
+    "environments": {"type": "object"},
     "domain": {"type": "string"},
     "exposure": {"type": "string", "enum": ["external", "internal", "private"]},
     "size": {"type": "string", "enum": ["small", "medium", "large"]},
+    "sizes": {"type": "object"},
     "costCenter": {"type": "string", "minLength": 1},
     "deployRepo": {"type": "string", "pattern": "^https://"},
+    "gitopsRepo": {"type": "string", "pattern": "^https://"},
+    "gitopsRevision": {"type": "string", "minLength": 1},
+    "loadBalancerCidrs": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "external": {"$ref": "#/definitions/cidrs"},
+        "internal": {"$ref": "#/definitions/cidrs"}
+      }
+    },
     "services": {
       "type": "object",
       "minProperties": 1,
       "additionalProperties": {
         "type": "object",
+        "additionalProperties": false,
         "required": ["path"],
         "properties": {
           "path": {"type": "string", "minLength": 1},
-          "edge": {"type": "boolean"}
+          "edge": {"type": "boolean"},
+          "allowFrom": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["app", "services"],
+              "properties": {
+                "app": {"$ref": "#/definitions/name"},
+                "services": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/name"}}
+              }
+            }
+          },
+          "callsTo": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["app", "service"],
+              "properties": {
+                "app": {"$ref": "#/definitions/name"},
+                "service": {"$ref": "#/definitions/name"}
+              }
+            }
+          }
         }
       }
     }
+  },
+  "definitions": {
+    "name": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"},
+    "cidrs": {"type": "array", "items": {"type": "string", "pattern": "^([0-9]{1,3}\\.){3}[0-9]{1,3}/(1[6-9]|2[0-8])$"}}
   }
 }
