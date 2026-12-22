@@ -25,8 +25,9 @@ removed with it.
 ## DNS: a delegated sub-zone
 
 Each environment publishes its names in its own Route 53 hosted zone, a sub-domain of the personal domain,
-delegated once with an NS record at the domain's DNS host. dev uses `lab.shravanbotuku.dev`; the name is the
-`domains` value in `root/values.yaml`. An environment with no entry gets no ExternalDNS and no ArgoCD address.
+delegated once with an NS record at the domain's DNS host. dev uses `lab.shravanbotuku.dev`; the name is
+not set in this repo: the infra repo finds the environment's zone and passes it to the root chart as `domains`.
+An environment without a zone gets no ExternalDNS and no ArgoCD address.
 
 Why not an API token on the main zone: such a token can edit every record of the domain, including the personal
 website, and has to be stored somewhere. With a sub-zone, ExternalDNS gets an IAM role (EKS Pod Identity) that can
@@ -59,7 +60,8 @@ First use: the GitHub OAuth app for the ArgoCD login. Its client ID and secret a
 `platform/<environment>/argocd/dex-github`, a JSON object with keys `clientID` and `clientSecret`. The
 `ExternalSecret` in `platform/config/templates/argocd-dex-secret.yaml` copies it into the Secret
 `argocd-dex-github` in the `argocd` namespace, which ArgoCD's Dex reads. Dex itself and the sign-in rules are
-set in the ArgoCD install (infra repo): only the owner's GitHub user is admin, everyone else gets no permissions,
+set in the ArgoCD install (infra repo): only the owner's GitHub user (matched by its numeric user ID, not by a
+GitHub organization or team) is admin, everyone else gets no permissions,
 and the local admin account stays as a break-glass login.
 
 ## What the infra repo must provide

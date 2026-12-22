@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Proves that the app and tenant charts refuse wrong values instead of ignoring them, and that
-# secrets and the load balancer ranges end up in the manifests as intended.
+# secrets, the load balancer ranges and the DNS zone end up in the manifests as intended.
 # Needs helm on the PATH. Runs in CI; also works locally.
 set -euo pipefail
 
@@ -58,6 +58,14 @@ tenant="$(helm template test charts/tenant --values charts/tenant/ci/test-values
 count "the edge rule names the load balancer ranges" 2 'cidr: 10\.0\.[01]\.0/24' "${tenant}"
 tenant="$(helm template test charts/tenant --values charts/tenant/ci/internal-values.yaml)"
 count "without ranges the edge rule names none" 0 'cidr: 10\.' "${tenant}"
+
+# The infra repo passes the DNS zone only when there is one. Both cases must keep working.
+root="$(helm template test root --values root/ci/test-values.yaml)"
+count "with a zone there is an ExternalDNS Application" 1 '^  name: external-dns$' "${root}"
+count "with a zone it reaches the platform config and the tenants" 2 '^ +domain: "?lab\.example\.com"?$' "${root}"
+root="$(helm template test root --values root/ci/no-domain-values.yaml)"
+count "without a zone there is no ExternalDNS Application" 0 '^  name: external-dns$' "${root}"
+count "without a zone the domain is empty" 2 '^ +domain: ""$' "${root}"
 
 [ "${failed}" = 0 ] || exit 1
 echo "Chart value tests passed"
