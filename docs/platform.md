@@ -22,7 +22,7 @@ for teams.
 Application then deploys its own service. Adding a service is adding one template to `root/templates/`.
 
 The infra repo passes six required values: `environment`, `region`, `clusterName`, `vpcId`, `karpenterNodeRole`
-and `karpenterInterruptionQueue`, and three optional values: `gitopsRevision` (below), `loadBalancerCidrs` (see [onboarding.md](onboarding.md)) and `domains`, the DNS zone per environment (see [ingress-dns-secrets.md](ingress-dns-secrets.md)). `root/values.schema.json`
+and `karpenterInterruptionQueue`, and three optional values: `gitopsRevision` (below), `loadBalancerCidrs` (see [onboarding.md](onboarding.md)) and `domains`, the environment's DNS zone (see [ingress-dns-secrets.md](ingress-dns-secrets.md)). `root/values.schema.json`
 makes the six required and rejects any other key, so a typo fails the render instead of producing a
 half-configured platform. This repo holds no cluster, network or account identifiers.
 

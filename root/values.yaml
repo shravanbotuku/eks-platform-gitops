@@ -19,8 +19,7 @@ loadBalancerCidrs:
   external: []
   internal: []
 
-# DNS zone each environment publishes its names in: a delegated Route 53 sub-zone.
-# A public domain name is not an account identifier. An environment without an entry
-# gets no ExternalDNS and no ArgoCD address (kubectl port-forward still works).
-domains:
-  dev: lab.shravanbotuku.dev
+# Optional. The environment's DNS zone, as {<environment>: <zone>}. The infra repo passes it when the
+# environment has a Route 53 zone. Without one there is no ExternalDNS and no public or internal
+# address for ArgoCD, Grafana or the tenants (kubectl port-forward still works).
+domains: {}
