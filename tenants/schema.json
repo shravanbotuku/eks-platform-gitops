@@ -1,14 +1,14 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Tenant app",
-  "description": "One file per app: tenants/<team>/<app>.yaml. See docs/onboarding.md.",
+  "title": "Tenant application",
+  "description": "One file per application: tenants/<team>/<app>.yaml. The application's services are listed inside it. See docs/onboarding.md.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["team", "app", "exposure", "size", "costCenter", "repo", "environments"],
+  "required": ["team", "app", "exposure", "size", "costCenter", "deployRepo", "environments", "services"],
   "properties": {
     "team": {"type": "string", "pattern": "^team-[a-z0-9-]+$"},
     "app": {
-      "description": "Also the namespace name, so it must be unique and not a platform namespace.",
+      "description": "The application. Also the namespace name, so it must be unique and not a platform namespace.",
       "type": "string",
       "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$",
       "not": {"enum": ["default", "kube-system", "kube-public", "kube-node-lease", "argocd", "external-dns", "external-secrets", "kyverno", "monitoring"]}
@@ -19,9 +19,13 @@
     },
     "size": {"enum": ["small", "medium", "large"]},
     "costCenter": {"type": "string", "pattern": "^[a-z0-9-]+$"},
-    "repo": {"type": "string", "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\.git$"},
+    "deployRepo": {
+      "description": "The application's deploy repository: one folder per service with values-<env>.yaml for charts/app.",
+      "type": "string",
+      "pattern": "^https://github\\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\\.git$"
+    },
     "environments": {
-      "description": "Where the app runs. Only true is meaningful; leave an environment out to not run there.",
+      "description": "Where the application runs. Only true is meaningful; leave an environment out to not run there.",
       "type": "object",
       "additionalProperties": false,
       "minProperties": 1,
@@ -29,6 +33,52 @@
         "dev": {"const": true},
         "qa": {"const": true},
         "prod": {"const": true}
+      }
+    },
+    "services": {
+      "description": "The application's services, by name. Each one is its own Deployment in the application's namespace. At most one service is the edge (the only one with an ingress); an external or internal application needs exactly one. scripts/validate-tenants.sh checks that.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 8,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path"],
+        "properties": {
+          "path": {
+            "description": "The service's folder in the deploy repository (values-<env>.yaml inside it).",
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$"
+          },
+          "edge": {"type": "boolean"},
+          "allowFrom": {
+            "description": "Services of other applications that may call this service, on its http port. Every entry needs a matching callsTo on the calling service (scripts/test-network-rules.sh checks).",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["app", "services"],
+              "properties": {
+                "app": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"},
+                "services": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"}}
+              }
+            }
+          },
+          "callsTo": {
+            "description": "Services of other applications this service calls, on their http port. Every entry needs a matching allowFrom on the called service.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["app", "service"],
+              "properties": {
+                "app": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"},
+                "service": {"type": "string", "pattern": "^[a-z][a-z0-9-]{1,30}[a-z0-9]$"}
+              }
+            }
+          }
+        }
       }
     }
   }

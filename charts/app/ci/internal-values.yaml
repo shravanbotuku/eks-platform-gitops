@@ -1,0 +1,11 @@
+# A made-up inner service (not the edge): no ingress, and a tag instead of a digest.
+app: decision-engine
+application: loan-review
+team: team-operations
+exposure: internal
+domain: lab.example.com
+image:
+  repository: registry.example.com/loan-review/decision-engine
+  tag: "1.2.0"
+metrics:
+  enabled: false

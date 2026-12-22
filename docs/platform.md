@@ -37,7 +37,7 @@ half-configured platform. This repo holds no cluster, network or account identif
 | `platform-config.yaml` | 3 | NodePool, EC2NodeClass, storage classes, ingress classes, secret store, ArgoCD address | `platform/config/` |
 | `kyverno-policies.yaml` | 3 | the admission policies | `platform/kyverno-policies/` |
 | `monitoring.yaml` | 4 | Prometheus, Alertmanager, Grafana in `monitoring` | upstream kube-prometheus-stack 96.9.1, values in `platform/monitoring/` |
-| `tenants.yaml` | -1 and 5 | the `tenants` project, and two ApplicationSets that read `tenants/` | `charts/tenant/`, `charts/app/` |
+| `tenants.yaml` | -1 and 5 | the `tenants` project, and an ApplicationSet that reads `tenants/` and deploys one bundle per application | `charts/tenant/`, `charts/app/` |
 
 Every platform Application syncs automatically, prunes what is removed from Git, and reverts manual changes
 (self-heal). It also uses server-side apply, because some CRDs are too large for client-side apply.

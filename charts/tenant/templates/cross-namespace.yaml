@@ -1,0 +1,56 @@
+# Calls between two applications. Everything between namespaces is denied by default; each
+# allowed call is declared on BOTH sides in the tenant files and rendered here as one narrow rule:
+#   - the called service says who may call it (allowFrom)  -> an ingress rule in its namespace;
+#   - the calling service says whom it calls (callsTo)     -> an egress rule in its namespace.
+# A rule names one calling service and one called service, and opens only the http port.
+# scripts/test-network-rules.sh checks that every call has both halves.
+{{- range $name, $service := .Values.services }}
+{{- range $rule := ($service.allowFrom | default list) }}
+{{- range $caller := $rule.services }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-{{ $rule.app }}-{{ $caller }}-to-{{ $name }}
+  namespace: {{ $.Values.app }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $rule.app }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $caller }}
+      ports:
+        - {protocol: TCP, port: http}
+{{- end }}
+{{- end }}
+{{- range $call := ($service.callsTo | default list) }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-{{ $name }}-to-{{ $call.app }}-{{ $call.service }}
+  namespace: {{ $.Values.app }}
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: {{ $name }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $call.app }}
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: {{ $call.service }}
+      ports:
+        - {protocol: TCP, port: http}
+{{- end }}
+{{- end }}

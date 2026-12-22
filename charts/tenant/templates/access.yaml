@@ -14,28 +14,36 @@ roleRef:
   name: view
   apiGroup: rbac.authorization.k8s.io
 ---
-# The ArgoCD project the app's Application belongs to. It may deploy only:
-# - from this repository (the app chart) and the team's own repository (its values);
-# - into its own namespace;
-# - no cluster-wide objects, and none of the guardrails above (quota, limits, network
-#   rules, access), so a team cannot loosen its own limits from its repository.
+# The ArgoCD project of the application's services. It may deploy only:
+# - from this repository (the app chart) and the application's deploy repository (its values);
+# - into the application's namespace;
+# - only the kinds the app chart creates: no cluster objects and none of the guardrails above,
+#   so a team cannot loosen its own limits from its deploy repository.
+# Wave -1: it must exist before the Applications that use it.
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
   name: {{ .Values.team }}-{{ .Values.app }}
   namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
 spec:
   description: {{ .Values.app }} of {{ .Values.team }}
   sourceRepos:
     - {{ .Values.gitopsRepo }}
-    - {{ .Values.repo }}
+    - {{ .Values.deployRepo }}
   destinations:
     - server: https://kubernetes.default.svc
       namespace: {{ .Values.app }}
   clusterResourceWhitelist: []
-  namespaceResourceBlacklist:
-    - {group: "", kind: ResourceQuota}
-    - {group: "", kind: LimitRange}
-    - {group: networking.k8s.io, kind: NetworkPolicy}
-    - {group: rbac.authorization.k8s.io, kind: Role}
-    - {group: rbac.authorization.k8s.io, kind: RoleBinding}
+  # Only the kinds charts/app creates. Anything else is refused: the guardrails (quota, limits,
+  # network rules, roles) and, for example, an ExternalSecret that would read a platform secret.
+  # A new kind in charts/app must be added here too.
+  namespaceResourceWhitelist:
+    - {group: "", kind: Service}
+    - {group: "", kind: ServiceAccount}
+    - {group: apps, kind: Deployment}
+    - {group: autoscaling, kind: HorizontalPodAutoscaler}
+    - {group: policy, kind: PodDisruptionBudget}
+    - {group: networking.k8s.io, kind: Ingress}
+    - {group: monitoring.coreos.com, kind: ServiceMonitor}

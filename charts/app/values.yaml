@@ -1,10 +1,13 @@
-# Set by the tenant-apps ApplicationSet from the tenant file (root/templates/tenants.yaml).
-app: ""
+# Set by the platform from the tenant file (charts/tenant/templates/applications.yaml). A service's
+# own values file cannot change them: they are applied after it.
+app: "" # the service's name; also its Deployment, Service and ServiceAccount name
+application: "" # the application the service belongs to; also the namespace name
 team: ""
 exposure: internal # external | internal | private: which load balancer, if any
-domain: "" # the environment's DNS zone; empty means no Ingress
+edge: false # true for the one service that gets an ingress
+domain: "" # the environment's DNS zone; empty means no ingress
 
-# Set by the team in its repository (<team>/<app>/deploy/values-<env>.yaml).
+# Set in the service's folder of the application's deploy repository (values-<env>.yaml).
 image:
   repository: ""
   # Prefer a digest: it names one exact image. CI writes it on every release.
@@ -28,7 +31,8 @@ resources:
     memory: 256Mi
 
 probes:
-  path: /healthz
+  liveness: /healthz # restart the pod if this stops answering
+  readiness: /readyz # send traffic only while this answers; the load balancer checks it too
 
 env: []
 
@@ -36,5 +40,5 @@ env: []
 runAsUser: 10001
 
 metrics:
-  enabled: false # true adds a ServiceMonitor, so Prometheus scrapes /metrics
+  enabled: true # adds a ServiceMonitor, so Prometheus scrapes the path below
   path: /metrics

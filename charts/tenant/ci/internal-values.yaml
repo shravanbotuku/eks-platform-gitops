@@ -1,0 +1,17 @@
+# An internal application, and an environment without a DNS zone (so no ingress is rendered).
+team: team-operations
+app: loan-review
+environment: qa
+exposure: internal
+size: medium
+costCenter: operations
+deployRepo: https://github.com/example-org/loan-review-deploy.git
+services:
+  api:
+    path: api
+    edge: true
+    allowFrom:
+      - app: loan-portal
+        services: [applications-api]
+  audit:
+    path: audit

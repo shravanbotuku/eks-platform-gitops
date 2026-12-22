@@ -18,7 +18,7 @@ spec:
         name: cpu
         target:
           type: Utilization
-          averageUtilization: {{ .Values.replicas.targetCPUUtilizationPercentage }}
+          averageUtilization: {{ .Values.replicas.targetCPUUtilizationPercentage | int }}
 ---
 # Node replacements (Karpenter consolidation, expiry) take at most one pod at a time.
 apiVersion: policy/v1

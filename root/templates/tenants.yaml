@@ -1,8 +1,11 @@
 {{- $domain := get .Values.domains .Values.environment | default "" }}
-# Tenants: one file per app in tenants/<team>/<app>.yaml. Two ApplicationSets read them:
-# 1. tenant-namespaces: the guardrails (charts/tenant), owned by the platform;
-# 2. tenant-apps: the app itself (charts/app plus the team's values), owned by the team.
-# Each environment picks only the files that list it under "environments".
+# Tenants: one file per application in tenants/<team>/<app>.yaml, listing its services.
+# One ApplicationSet reads them and, for each application, deploys charts/tenant, which creates
+#   - the guardrails (namespace, quota, network rules, access), owned by the platform;
+#   - an ArgoCD project for the application;
+#   - one ArgoCD Application per service, which deploys the golden-path chart (charts/app)
+#     with the service's values from the application's deploy repository.
+# Each environment's root chart only picks the files that list it under "environments".
 # Wave 5: last, after the policies, ingress classes and monitoring the apps rely on.
 #
 # The {{`{{ ... }}`}} blocks are ApplicationSet templates (filled in per tenant file),
@@ -15,11 +18,11 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  description: Tenant guardrails (namespaces, quotas, network rules, team projects), run by the platform team.
+  description: Tenant bundles (guardrails, projects and service Applications), run by the platform team.
   sourceRepos:
     - {{ include "root.repoURL" . }}
-  # Any namespace: tenant namespaces are created on demand. tenants/schema.json keeps
-  # tenant names away from the platform namespaces.
+  # Any namespace: tenant namespaces are created on demand, and the projects and Applications
+  # live in argocd. tenants/schema.json keeps tenant names away from the platform namespaces.
   destinations:
     - server: https://kubernetes.default.svc
       namespace: "*"
@@ -31,14 +34,14 @@ spec:
 apiVersion: argoproj.io/v1alpha1
 kind: ApplicationSet
 metadata:
-  name: tenant-namespaces
+  name: tenants
   namespace: argocd
   annotations:
     argocd.argoproj.io/sync-wave: "5"
 spec:
   goTemplate: true
   goTemplateOptions: ["missingkey=error"]
-  # Deleting the ApplicationSet must not delete every tenant namespace with it.
+  # Deleting the ApplicationSet must not delete every tenant with it.
   syncPolicy:
     preserveResourcesOnDeletion: true
   generators:
@@ -64,14 +67,14 @@ spec:
         targetRevision: {{ include "root.revision" . }}
         path: charts/tenant
         helm:
+          # The tenant file itself is the first values file: team, app, exposure, size,
+          # costCenter and the services come straight from it.
+          valueFiles:
+            - {{`'../../{{ .path.path }}/{{ .path.filename }}'`}}
           valuesObject:
-            team: {{`'{{ .team }}'`}}
-            app: {{`'{{ .app }}'`}}
             environment: {{ .Values.environment }}
-            exposure: {{`'{{ .exposure }}'`}}
-            size: {{`'{{ .size }}'`}}
-            costCenter: {{`'{{ .costCenter }}'`}}
-            repo: {{`'{{ .repo }}'`}}
+            domain: {{ $domain | quote }}
+            gitopsRevision: {{ include "root.revision" . }}
       destination:
         server: https://kubernetes.default.svc
         namespace: {{`'{{ .app }}'`}}
@@ -84,68 +87,3 @@ spec:
         retry:
           limit: 10
           backoff: {duration: 10s, factor: 2, maxDuration: 3m}
----
-apiVersion: argoproj.io/v1alpha1
-kind: ApplicationSet
-metadata:
-  name: tenant-apps
-  namespace: argocd
-  annotations:
-    argocd.argoproj.io/sync-wave: "5"
-spec:
-  goTemplate: true
-  goTemplateOptions: ["missingkey=error"]
-  generators:
-    - git:
-        repoURL: {{ include "root.repoURL" . }}
-        revision: {{ include "root.revision" . }}
-        files:
-          - path: tenants/*/*.yaml
-      selector:
-        matchLabels:
-          environments.{{ .Values.environment }}: "true"
-  template:
-    metadata:
-      name: {{`'{{ .app }}'`}}
-      labels:
-        team: {{`'{{ .team }}'`}}
-    spec:
-      # The team's own project (charts/tenant): its namespace only, no cluster objects,
-      # none of the guardrails.
-      project: {{`'{{ .team }}-{{ .app }}'`}}
-      sources:
-        # The golden-path chart, from this repository at the platform's revision.
-        - repoURL: {{ include "root.repoURL" . }}
-          targetRevision: {{ include "root.revision" . }}
-          path: charts/app
-          helm:
-            valueFiles:
-              - {{`'$values/{{ .team }}/{{ .app }}/deploy/values-`}}{{ .Values.environment }}.yaml'
-            valuesObject:
-              app: {{`'{{ .app }}'`}}
-              team: {{`'{{ .team }}'`}}
-              exposure: {{`'{{ .exposure }}'`}}
-              domain: {{ $domain | quote }}
-        # The team's values (image, port, replicas) from its own repository, main branch:
-        # merging there is the team's deploy.
-        - repoURL: {{`'{{ .repo }}'`}}
-          targetRevision: main
-          ref: values
-      destination:
-        server: https://kubernetes.default.svc
-        namespace: {{`'{{ .app }}'`}}
-      syncPolicy:
-        automated:
-          prune: true
-          selfHeal: true
-        syncOptions:
-          - ServerSideApply=true
-        retry:
-          limit: 10
-          backoff: {duration: 10s, factor: 2, maxDuration: 3m}
-      # The HorizontalPodAutoscaler sets the replica count; do not fight it.
-      ignoreDifferences:
-        - group: apps
-          kind: Deployment
-          jsonPointers:
-            - /spec/replicas
