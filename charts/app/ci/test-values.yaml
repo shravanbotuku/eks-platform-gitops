@@ -1,10 +1,11 @@
-# A made-up external app, as the ApplicationSet and the team's values file would fill it in.
-app: storefront
-team: team-web
+# A made-up edge service of an external application, as the platform and the service's own
+# values file would fill it in.
+app: web
+application: loan-portal
+team: team-lending
 exposure: external
+edge: true
 domain: lab.example.com
 image:
-  repository: registry.example.com/team-web/storefront
+  repository: registry.example.com/loan-portal/web
   digest: sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
-metrics:
-  enabled: true

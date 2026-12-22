@@ -1,0 +1,56 @@
+{{- range $name, $service := .Values.services }}
+---
+# One ArgoCD Application per service. It deploys the golden-path chart (charts/app, from this
+# repository) with the values from the application's deploy repository: <path>/values-<environment>.yaml
+# in the service's folder, on main. Merging there is the service's deploy.
+# The values set below come after the file's, so a service cannot change its own name,
+# exposure or whether it has an ingress.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ $.Values.app }}-{{ $name }}
+  namespace: argocd
+  labels:
+    team: {{ $.Values.team }}
+    app: {{ $.Values.app }}
+  # Removing a service from the tenant file removes its workloads with it.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: {{ $.Values.team }}-{{ $.Values.app }}
+  sources:
+    - repoURL: {{ $.Values.gitopsRepo }}
+      targetRevision: {{ $.Values.gitopsRevision }}
+      path: charts/app
+      helm:
+        valueFiles:
+          - $values/{{ $service.path }}/values-{{ $.Values.environment }}.yaml
+        valuesObject:
+          app: {{ $name }}
+          application: {{ $.Values.app }}
+          team: {{ $.Values.team }}
+          exposure: {{ $.Values.exposure }}
+          edge: {{ $service.edge | default false }}
+          domain: {{ $.Values.domain | quote }}
+    - repoURL: {{ $.Values.deployRepo }}
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: {{ $.Values.app }}
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+  # The HorizontalPodAutoscaler sets the replica count; do not fight it.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas
+{{- end }}

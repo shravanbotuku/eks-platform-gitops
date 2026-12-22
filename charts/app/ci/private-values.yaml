@@ -1,7 +1,11 @@
-# A private app with a tag instead of a digest: no Ingress.
-app: reports
+# A private application's service, with its own probe paths.
+app: worker
+application: reports
 team: team-data
 exposure: private
 image:
-  repository: registry.example.com/team-data/reports
+  repository: registry.example.com/reports/worker
   tag: "2.3.1"
+probes:
+  liveness: /live
+  readiness: /ready

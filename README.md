@@ -25,7 +25,7 @@ platform/config/      NodePool, EC2NodeClass, StorageClasses, IngressClasses, Cl
 platform/kyverno-policies/   Kyverno admission policies, with CLI tests
 charts/tenant/        guardrails per app: namespace, quota, LimitRange, NetworkPolicies, RBAC, AppProject
 charts/app/           golden-path application chart that passes every policy by default
-tenants/              one onboarding file per app, with a JSON schema
+tenants/              one file per application, listing its services, with a JSON schema
 docs/                 how things work (platform, ingress, DNS and secrets, tenancy and policies)
 ```
 
@@ -34,7 +34,7 @@ docs/                 how things work (platform, ingress, DNS and secrets, tenan
 - `yamllint` on all YAML
 - `helm lint` and `kubeconform` on every chart, rendered with test values
 - `kyverno test` on the policies, and the golden-path chart run through every policy
-- the tenant files against their JSON schema, with unique app names
+- the tenant files against their JSON schema, with unique app names, and the network rules between applications
 - `gitleaks` for secrets, with an extra rule that blocks AWS account IDs
 - `actionlint` and `zizmor` on the workflow files
 

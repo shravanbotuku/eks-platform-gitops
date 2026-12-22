@@ -12,5 +12,5 @@ spec:
       {{- include "app.labels" . | nindent 6 }}
   endpoints:
     - port: http
-      path: {{ .Values.metrics.path }}
+      path: {{ .Values.metrics.path | quote }}
 {{- end }}

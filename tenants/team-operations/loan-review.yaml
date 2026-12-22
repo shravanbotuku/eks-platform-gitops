@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../schema.json
+# The staff-facing review application (synthetic demo), reachable only over the Client VPN.
+# The values each service is deployed with live in the application's deploy repository.
+team: team-operations
+app: loan-review
+exposure: internal
+size: medium
+costCenter: operations
+deployRepo: https://github.com/shravanbotuku/loan-review-deploy.git
+environments:
+  dev: true
+services:
+  api:
+    path: api
+    edge: true # the only service with an ingress
+    # The only way in from another application: these two loan-portal services, on the http port.
+    # web is not listed on purpose. loan-portal declares the matching callsTo.
+    allowFrom:
+      - app: loan-portal
+        services: [applications-api, status-api]
+  decision-engine:
+    path: decision-engine
+  audit:
+    path: audit

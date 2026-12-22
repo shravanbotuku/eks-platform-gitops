@@ -1,17 +1,37 @@
-# Filled in from tenants/<team>/<app>.yaml by the tenant-namespaces ApplicationSet (root/templates/tenants.yaml).
+# Filled in from tenants/<team>/<app>.yaml (the tenant file is passed to this chart as a values
+# file) plus environment and domain, which the root chart sets (root/templates/tenants.yaml).
 team: ""
-app: "" # also the namespace name
+app: "" # the application; also the namespace name
 environment: ""
+domain: "" # the environment's DNS zone; empty means no ingress
 exposure: internal # external | internal | private
 size: small # small | medium | large
 costCenter: ""
-repo: "" # Git repository holding the app's deploy/values-<env>.yaml
+
+# The application's deploy repository: one folder per service, each with values-<env>.yaml for the
+# app chart. The only repository besides this one that the application may deploy from.
+deployRepo: ""
+
+# The application's services. Exactly one is the edge (the only one with an ingress) unless the app
+# is private. allowFrom and callsTo are explained in templates/cross-namespace.yaml.
+#   <service>:
+#     path: <folder in the deploy repository>
+#     edge: true
+services: {}
+
+# Also present in the tenant file; only the root chart's ApplicationSet reads it.
+environments: {}
 
 # This repository: the app chart (charts/app) comes from here.
 gitopsRepo: https://github.com/shravanbotuku/eks-platform-gitops.git
+# The revision of this repository the app chart is taken from (the root chart passes it in).
+gitopsRevision: main
 
-# What each size may use in total. Requests are what the scheduler reserves; the memory
-# limit caps the sum of all containers' limits.
+# What each size may use in total, across all of the application's services. Requests are what
+# the scheduler reserves; the memory limit caps the sum of all containers' limits.
+# "medium" fits three services of two to four pods each, at the app chart's default sizes
+# (100m CPU and 128Mi memory requested, 256Mi limit per pod), with one extra pod per service
+# during a rolling update: 15 pods use 1.5 CPU, 1920Mi requested and 3840Mi of limits.
 sizes:
   small:
     requests.cpu: "1"

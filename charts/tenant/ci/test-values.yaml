@@ -1,8 +1,19 @@
-# Made-up tenant so CI can render the chart.
-team: team-web
-app: storefront
+# Made-up external application with three services, so CI can render the chart.
+team: team-lending
+app: loan-portal
 environment: dev
+domain: lab.example.com
 exposure: external
-size: small
-costCenter: web
-repo: https://github.com/shravanbotuku/eks-platform-apps.git
+size: medium
+costCenter: lending
+deployRepo: https://github.com/example-org/loan-portal-deploy.git
+services:
+  web:
+    path: web
+    edge: true
+  applications-api:
+    path: applications-api
+    callsTo:
+      - {app: loan-review, service: api}
+  status-api:
+    path: status-api

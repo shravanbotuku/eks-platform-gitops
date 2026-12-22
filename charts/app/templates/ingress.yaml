@@ -1,5 +1,6 @@
-{{- if and (ne .Values.exposure "private") .Values.domain }}
-# https://<app>.<domain> on the load balancer that matches the namespace's exposure.
+{{- if and .Values.edge (ne .Values.exposure "private") .Values.domain }}
+# https://<application>.<domain> on the load balancer that matches the namespace's exposure,
+# for the application's one edge service. The other services have no ingress.
 # ExternalDNS publishes the name; the ACM certificate is found by the host name.
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -9,18 +10,31 @@ metadata:
     {{- include "app.labels" . | nindent 4 }}
   annotations:
     alb.ingress.kubernetes.io/target-type: ip
-    alb.ingress.kubernetes.io/healthcheck-path: {{ .Values.probes.path }}
+    alb.ingress.kubernetes.io/healthcheck-path: {{ .Values.probes.readiness | quote }}
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
     alb.ingress.kubernetes.io/ssl-redirect: "443"
+    # /internal is for calls between services and /metrics for Prometheus, not for people. The load
+    # balancer answers both with a 404 itself (longer paths win over "/"). It compares the path
+    # exactly as sent, upper and lower case included, so the service must also protect /internal.
+    alb.ingress.kubernetes.io/actions.not-public: '{"type":"fixed-response","fixedResponseConfig":{"contentType":"text/plain","statusCode":"404","messageBody":"not found"}}'
 spec:
   ingressClassName: alb-{{ .Values.exposure }}
   tls:
     - hosts:
-        - {{ .Values.app }}.{{ .Values.domain }}
+        - {{ .Values.application }}.{{ .Values.domain }}
   rules:
-    - host: {{ .Values.app }}.{{ .Values.domain }}
+    - host: {{ .Values.application }}.{{ .Values.domain }}
       http:
         paths:
+          {{- range list "/internal" "/metrics" }}
+          - path: {{ . }}
+            pathType: Prefix
+            backend:
+              service:
+                name: not-public
+                port:
+                  name: use-annotation
+          {{- end }}
           - path: /
             pathType: Prefix
             backend:

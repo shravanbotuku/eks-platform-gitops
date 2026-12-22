@@ -1,11 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft-07/schema#",
   "type": "object",
-  "required": ["app", "team", "exposure", "image", "port"],
+  "required": ["app", "application", "team", "exposure", "image", "port"],
   "properties": {
     "app": {"type": "string", "minLength": 1},
+    "application": {"type": "string", "minLength": 1},
     "team": {"type": "string", "minLength": 1},
     "exposure": {"type": "string", "enum": ["external", "internal", "private"]},
+    "edge": {"type": "boolean"},
     "image": {
       "type": "object",
       "required": ["repository"],
@@ -21,6 +23,21 @@
       "properties": {
         "min": {"type": "integer", "minimum": 1},
         "max": {"type": "integer", "minimum": 1}
+      }
+    },
+    "probes": {
+      "type": "object",
+      "properties": {
+        "liveness": {"type": "string", "pattern": "^/"},
+        "readiness": {"type": "string", "pattern": "^/"}
+      }
+    },
+    "runAsUser": {"type": "integer", "minimum": 1},
+    "metrics": {
+      "type": "object",
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "path": {"type": "string", "pattern": "^/[A-Za-z0-9/_.-]*$"}
       }
     }
   }

@@ -1,6 +1,7 @@
 {{- define "app.labels" -}}
 app.kubernetes.io/name: {{ .Values.app }}
-app.kubernetes.io/part-of: {{ .Values.team }}
+app.kubernetes.io/part-of: {{ .Values.application }}
+platform.io/team: {{ .Values.team }}
 app.kubernetes.io/managed-by: argocd
 {{- end }}
 

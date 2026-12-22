@@ -63,6 +63,9 @@ jobs:
       - name: Lint and validate every chart
         run: scripts/validate-charts.sh
 
+      - name: Test the network rules between applications
+        run: scripts/test-network-rules.sh
+
   policies:
     runs-on: ubuntu-latest
     timeout-minutes: 10

@@ -1,0 +1,24 @@
+# yaml-language-server: $schema=../schema.json
+# The customer-facing loan application (synthetic demo). The services' code lives in their own
+# repositories; the values each service is deployed with live in the application's deploy
+# repository, one folder per service (values-<env>.yaml in each).
+team: team-lending
+app: loan-portal
+exposure: external
+size: medium
+costCenter: lending
+deployRepo: https://github.com/shravanbotuku/loan-portal-deploy.git
+environments:
+  dev: true
+services:
+  web:
+    path: web
+    edge: true # the only service with an ingress
+  applications-api:
+    path: applications-api
+    callsTo: # may call loan-review/api; loan-review allows it back (allowFrom)
+      - {app: loan-review, service: api}
+  status-api:
+    path: status-api
+    callsTo:
+      - {app: loan-review, service: api}
