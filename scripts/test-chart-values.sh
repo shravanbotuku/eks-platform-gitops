@@ -54,6 +54,7 @@ app="$(helm template test charts/app --values charts/app/ci/internal-values.yaml
 count "secretEnv becomes one secretKeyRef" 1 'secretKeyRef:' "${app}"
 app="$(helm template test charts/app --values charts/app/ci/test-values.yaml)"
 count "no secret and no env by default" 0 'secretKeyRef:|^ +env:' "${app}"
+count "a pod keeps serving for 20 s before it stops, within its 60 s" 2 '^ +(seconds: 20|terminationGracePeriodSeconds: 60)$' "${app}"
 
 tenant="$(helm template test charts/tenant --values charts/tenant/ci/test-values.yaml)"
 count "the edge rule names the load balancer ranges" 2 'cidr: 10\.0\.[01]\.0/24' "${tenant}"

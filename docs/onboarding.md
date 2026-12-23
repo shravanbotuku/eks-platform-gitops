@@ -129,7 +129,8 @@ service's name, application, team, exposure and edge flag after the service's ow
 cannot change them. The defaults already meet every policy:
 non-root user, read-only filesystem with a `/tmp` volume, no privilege escalation, all capabilities dropped,
 seccomp on, requests and a memory limit, liveness (`/healthz`) and readiness (`/readyz`) probes, two or
-more pods spread over zones, no Kubernetes API token. CI renders the chart and runs it through the
+more pods spread over zones, a 20-second wait before a pod stops so the load balancer can move traffic away, no
+Kubernetes API token. CI renders the chart and runs it through the
 policies, so the chart and the policies cannot drift apart unnoticed.
 
 **Wrong values fail.** The chart's schema refuses unknown keys, so a misspelled setting stops the render and
