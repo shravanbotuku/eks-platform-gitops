@@ -31,6 +31,8 @@ spec:
       # The app does not call the Kubernetes API, so it gets no token.
       automountServiceAccountToken: false
       serviceAccountName: {{ .Values.app }}
+      # Time a pod gets to stop: the 20 s wait below, then up to 30 s to finish open requests, and some spare.
+      terminationGracePeriodSeconds: 60
       securityContext:
         runAsNonRoot: true
         runAsUser: {{ .Values.runAsUser | int64 }}
@@ -94,6 +96,12 @@ spec:
               port: http
             initialDelaySeconds: 10
             periodSeconds: 10
+          # Keep serving for 20 s after the pod is told to stop. The load balancer needs a moment to learn that
+          # it is going, and still sends it requests until then. Kubernetes does the wait, not the image.
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: 20
           resources:
             {{- toYaml .Values.resources | nindent 12 }}
           securityContext:
