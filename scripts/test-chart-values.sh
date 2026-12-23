@@ -75,6 +75,7 @@ count "without a zone the domain is empty" 2 '^ +domain: ""$' "${root}"
 # The fake ARN is built here: a written-out 12-digit account number would trip the gitleaks rule.
 arn="arn:aws:wafv2:us-east-1:$(printf '1%.0s' {1..12}):regional/webacl/example/example"
 refused root webAclArn --set webAclArn=my-firewall
+refused root internalBalancerSecurityGroup --set internalBalancerSecurityGroup=0.0.0.0/0
 refused root argocdGithubLogin --set argocdGithubLogin=maybe
 refused app "without a registry host" --set imageRegistry=registry.example.com --set image.repository=other.example.com/web
 
@@ -82,9 +83,11 @@ root="$(helm template test root --values root/ci/test-values.yaml --set "webAclA
 count "the root chart passes the registry to the tenants" 1 '^ +imageRegistry: "registry\.example\.com"$' "${root}"
 count "the root chart passes the firewall" 1 "^ +webAclArn: \"${arn}\"$" "${root}"
 count "the root chart passes the log bucket" 1 '^ +accessLogsBucket: "platform-ci-alb-logs"$' "${root}"
+root="$(helm template test root --values root/ci/test-values.yaml --set internalBalancerSecurityGroup=sg-0abc0abc0abc0abc0)"
+count "the root chart passes the security group" 1 '^ +internalBalancerSecurityGroup: "sg-0abc0abc0abc0abc0"$' "${root}"
 count "the root chart passes the login switch" 1 '^ +argocdGithubLogin: true$' "${root}"
 root="$(helm template test root --values root/ci/no-domain-values.yaml)"
-count "without them the root chart passes empty values" 4 '^ +(imageRegistry|webAclArn|accessLogsBucket): ""$|^ +argocdGithubLogin: false$' "${root}"
+count "without them the root chart passes empty values" 5 '^ +(imageRegistry|webAclArn|accessLogsBucket|internalBalancerSecurityGroup): ""$|^ +argocdGithubLogin: false$' "${root}"
 
 tenant="$(helm template test charts/tenant --values charts/tenant/ci/test-values.yaml)"
 count "every service gets the registry" 3 '^ +imageRegistry: "registry\.example\.com"$' "${tenant}"
@@ -100,7 +103,11 @@ count "and that class is the external one" 1 '^  wafv2AclArn: ' "${external}"
 count "access logs are on for both classes" 2 'key: access_logs\.s3\.enabled' "${config}"
 count "both classes name the bucket" 2 'value: "platform-ci-alb-logs"' "${config}"
 count "GitHub login has its secret" 1 '^kind: ExternalSecret' "${config}"
+config="$(helm template test platform/config --values platform/config/ci/test-values.yaml --set internalBalancerSecurityGroup=sg-0abc0abc0abc0abc0)"
+count "the internal load balancer gets the security group, once" 1 'ingress\.kubernetes\.io/security-groups: "sg-0abc0abc0abc0abc0"$' "${config}"
+count "and the controller still opens the way to the pods" 1 'manage-backend-security-group-rules: "true"$' "${config}"
 config="$(helm template test platform/config --values platform/config/ci/test-values.yaml --set accessLogsBucket= --set argocdGithubLogin=false)"
+count "without a security group the ingress names none" 0 'security-group' "${config}"
 count "without values there is no firewall, log setting or login secret" 0 'wafv2AclArn|access_logs|^kind: ExternalSecret' "${config}"
 count "the ArgoCD address does not depend on GitHub login" 1 '^kind: Ingress$' "${config}"
 config="$(helm template test platform/config --values platform/config/ci/no-domain-values.yaml --set argocdGithubLogin=true)"

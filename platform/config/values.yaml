@@ -45,6 +45,7 @@ domain: ""
 # Also from the root chart; empty or false leaves the feature out.
 webAclArn: "" # web firewall of the external load balancer
 accessLogsBucket: "" # S3 bucket for the access logs of both load balancers
+internalBalancerSecurityGroup: "" # who may reach the internal load balancer (see templates/argocd-ingress.yaml)
 argocdGithubLogin: false # creates the secret for ArgoCD's GitHub login (needs a domain too)
 argocd:
   # The address is argocd.<domain>.

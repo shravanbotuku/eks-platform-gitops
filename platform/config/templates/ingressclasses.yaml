@@ -1,7 +1,8 @@
 # Two ways in. Every Ingress picks one with ingressClassName; the controller builds one
 # shared load balancer per class (the "group"), so ingresses do not each get their own ALB.
 #
-# alb-internal: reachable only from inside the VPC (and over the Client VPN).
+# alb-internal: private addresses only. Who may connect is decided by the security group set in
+# argocd-ingress.yaml: the Client VPN.
 apiVersion: elbv2.k8s.aws/v1beta1
 kind: IngressClassParams
 metadata:

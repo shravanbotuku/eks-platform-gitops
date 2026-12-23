@@ -17,6 +17,13 @@ metadata:
     alb.ingress.kubernetes.io/healthcheck-path: /healthz
     alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'
     alb.ingress.kubernetes.io/ssl-redirect: "443"
+    {{- with .Values.internalBalancerSecurityGroup }}
+    # The infra repo's security group: only the Client VPN gets in. The internal load balancer is shared,
+    # and the controller uses this group for the whole of it, so it is set here once and not on every
+    # ingress. The second line keeps the controller's own rules from the load balancer to the pods.
+    alb.ingress.kubernetes.io/security-groups: {{ . | quote }}
+    alb.ingress.kubernetes.io/manage-backend-security-group-rules: "true"
+    {{- end }}
     argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
 spec:
   ingressClassName: alb-internal

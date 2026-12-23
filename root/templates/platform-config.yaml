@@ -29,6 +29,7 @@ spec:
         domain: {{ get .Values.domains .Values.environment | default "" | quote }}
         webAclArn: {{ .Values.webAclArn | quote }}
         accessLogsBucket: {{ .Values.accessLogsBucket | quote }}
+        internalBalancerSecurityGroup: {{ .Values.internalBalancerSecurityGroup | quote }}
         argocdGithubLogin: {{ .Values.argocdGithubLogin }}
   destination:
     server: https://kubernetes.default.svc
