@@ -1,22 +1,24 @@
 # eks-platform-gitops
 
-> Work in progress. All platform services, policies and tenancy are written but not yet synced to a cluster.
-> Nothing here is a measured result yet.
+Running in `dev` since 23 December 2026, with all 18 ArgoCD applications synced and healthy. The pictures, the test results
+and what broke are in [`eks-platform-infra`](https://github.com/shravanbotuku/eks-platform-infra), the place to start.
 
 Platform services, policies and tenancy for a multi-team EKS platform, deployed by ArgoCD. It is the second
 layer of the project:
 
 | Repo | Layer |
 |---|---|
-| `eks-platform-infra` | Cloud and cluster: network, DNS, EKS, identity, database, image registry, ArgoCD install |
+| [`eks-platform-infra`](https://github.com/shravanbotuku/eks-platform-infra) | Cloud and cluster: network, DNS, EKS, identity, database, image registry, ArgoCD install |
 | `eks-platform-gitops` (this repo) | Platform services, policies, tenancy, ArgoCD ApplicationSets |
 | `loan-portal-web`, `loan-portal-applications-api`, `loan-portal-status-api` | The services of the `loan-portal` demo application, each with its image pipeline |
 | `loan-review-api`, `loan-review-decision-engine`, `loan-review-audit` | The services of the `loan-review` demo application, each with its image pipeline |
 | `loan-portal-deploy`, `loan-review-deploy` | What each service is deployed with, per environment |
 
 ArgoCD, installed by the infra repo, watches this repo and keeps the cluster in line with it. How that works
-is in [docs/platform.md](docs/platform.md). The repo holds no account, cluster or network identifiers: the
-infra repo passes those in as Helm values to the root chart.
+is in [docs/platform.md](docs/platform.md), and
+[this picture](https://github.com/shravanbotuku/eks-platform-infra/blob/main/docs/images/admission.png)
+shows the four gates a change passes. The repo holds no account, cluster or network identifiers: the infra repo
+passes those in as Helm values to the root chart.
 
 ## Layout
 

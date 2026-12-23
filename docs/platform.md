@@ -24,8 +24,8 @@ Application then deploys its own service. Adding a service is adding one templat
 
 The infra repo passes six required values: `environment`, `region`, `clusterName`, `vpcId`, `karpenterNodeRole`
 and `karpenterInterruptionQueue`, and optional ones: `gitopsRevision` (below); `loadBalancerCidrs` and `imageRegistry` (see
-[onboarding.md](onboarding.md)); `databases` (see [database.md](database.md)); `domains` (the environment's DNS zone), `webAclArn`, `accessLogsBucket` and
-`argocdGithubLogin` (see [ingress-dns-secrets.md](ingress-dns-secrets.md)). `root/values.schema.json`
+[onboarding.md](onboarding.md)); `databases` (see [database.md](database.md)); `domains` (the environment's DNS zone), `webAclArn`, `accessLogsBucket`,
+`internalBalancerSecurityGroup` and `argocdGithubLogin` (see [ingress-dns-secrets.md](ingress-dns-secrets.md)). `root/values.schema.json`
 makes the six required and rejects any other key, so a typo fails the render instead of producing a
 half-configured platform. This repo holds no cluster, network or account identifiers.
 
@@ -124,7 +124,8 @@ cannot run on nodes it manages.
 
 ## Verification
 
-Not run yet. Results from the first real sync will be recorded here, with measured numbers only:
+The platform has been running in `dev` since 23 December 2026. Timings and problems are in the
+[rebuild log](https://github.com/shravanbotuku/eks-platform-infra/blob/main/docs/runbooks/rebuild-log.md). A box is ticked only when that exact check has a recorded result:
 
 - [ ] Fresh sync of all Applications to Healthy
 - [ ] The Karpenter CRDs are installed by the Application (`kubectl get crd | grep karpenter`)
