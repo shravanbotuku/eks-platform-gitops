@@ -76,6 +76,10 @@ grafana:
     existingSecret: grafana-admin
     userKey: admin-user
     passwordKey: admin-password
+  # A first start on a small node took longer than the chart default allows (60s, then 10
+  # failures 10s apart), and Grafana was killed while still starting.
+  livenessProbe:
+    initialDelaySeconds: 240
   resources:
     requests:
       cpu: 50m
