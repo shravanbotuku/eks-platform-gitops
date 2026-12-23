@@ -31,6 +31,11 @@ spec:
         - key: karpenter.k8s.aws/instance-category
           operator: In
           values: {{ .Values.nodePool.instanceCategories | toJson }}
+        # Newer than generation 2 only. Without this, spot picks cheap old types such as m1.small,
+        # which never joined the cluster, and t2.small.
+        - key: karpenter.k8s.aws/instance-generation
+          operator: Gt
+          values: ["2"]
         - key: karpenter.k8s.aws/instance-size
           operator: In
           values: {{ .Values.nodePool.instanceSizes | toJson }}
