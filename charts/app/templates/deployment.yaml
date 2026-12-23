@@ -1,3 +1,10 @@
+{{- if .Values.database.host }}
+{{- range concat .Values.env .Values.secretEnv }}
+{{- if has .name (list "DATABASE_HOST" "DATABASE_PORT" "DATABASE_NAME" "DATABASE_USER" "DATABASE_PASSWORD" "DATABASE_CA_FILE" "AWS_REGION") }}
+{{- fail (printf "%s is set by the platform for a service with a database; remove it from the service's values" .name) }}
+{{- end }}
+{{- end }}
+{{- end }}
 # The app's pods. Every setting below is what the platform policies require, so an app on
 # this chart passes Kyverno and Pod Security "restricted" without the team thinking about it.
 apiVersion: apps/v1
@@ -51,7 +58,7 @@ spec:
           ports:
             - name: http
               containerPort: {{ .Values.port }}
-          {{- if or .Values.env .Values.secretEnv }}
+          {{- if or .Values.env .Values.secretEnv .Values.database.host }}
           env:
             {{- with .Values.env }}
             {{- toYaml . | nindent 12 }}
@@ -62,6 +69,17 @@ spec:
                 secretKeyRef:
                   name: {{ .secret | quote }}
                   key: {{ .key | quote }}
+            {{- end }}
+            {{- with .Values.database }}
+            {{- if .host }}
+            # The application's database. No password: the service signs in with its AWS identity.
+            - {name: DATABASE_HOST, value: {{ .host | quote }}}
+            - {name: DATABASE_PORT, value: {{ .port | quote }}}
+            - {name: DATABASE_NAME, value: {{ .name | quote }}}
+            - {name: DATABASE_USER, value: {{ $.Values.app | quote }}}
+            - {name: DATABASE_CA_FILE, value: /etc/rds-ca/rds-ca.pem}
+            - {name: AWS_REGION, value: {{ .region | quote }}}
+            {{- end }}
             {{- end }}
           {{- end }}
           # Ready: receives traffic. Live: restarted if it stops answering.
@@ -88,7 +106,18 @@ spec:
           volumeMounts:
             - name: tmp
               mountPath: /tmp
+            {{- if .Values.database.host }}
+            - name: rds-ca
+              mountPath: /etc/rds-ca
+              readOnly: true
+            {{- end }}
       volumes:
         - name: tmp
           emptyDir:
             sizeLimit: 64Mi
+        {{- if .Values.database.host }}
+        # Made by the platform in every namespace with a database (charts/tenant).
+        - name: rds-ca
+          configMap:
+            name: rds-ca
+        {{- end }}

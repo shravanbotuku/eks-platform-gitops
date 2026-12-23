@@ -6,6 +6,11 @@ team: ""
 exposure: internal # external | internal | private: which load balancer, if any
 edge: false # true for the one service that gets an ingress
 domain: "" # the environment's DNS zone; empty means no ingress
+database: # set for a service with "database: true"; an empty host means the service has no database
+  host: ""
+  port: 5432
+  name: ""
+  region: "" # AWS region, needed to sign in with IAM
 imageRegistry: "" # the registry host put in front of image.repository; empty means none
 
 # Set in the service's folder of the application's deploy repository (values-<env>.yaml).

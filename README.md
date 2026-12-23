@@ -22,6 +22,7 @@ infra repo passes those in as Helm values to the root chart.
 root/                 the only thing ArgoCD points at: one template per service, plus the project
 platform/<service>/   values for each service; charts come from upstream at a pinned version
 platform/config/      NodePool, EC2NodeClass, StorageClasses, IngressClasses, ClusterSecretStore, ArgoCD address
+platform/database/    creates the users and schemas inside an application's database
 platform/kyverno-policies/   Kyverno admission policies, with CLI tests
 charts/tenant/        guardrails per app: namespace, quota, LimitRange, NetworkPolicies, RBAC, AppProject
 charts/app/           golden-path application chart that passes every policy by default

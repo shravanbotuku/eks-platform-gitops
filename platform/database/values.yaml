@@ -1,0 +1,17 @@
+# The tenant file (tenants/<team>/<app>.yaml) is this chart's first values file: app and services
+# come from it. The services with "database: true" each get a user and a schema.
+app: ""
+services: {}
+
+# Set by the root chart (root/templates/databases.yaml).
+environment: ""
+region: ""
+cidrs: [] # the database's subnets, the only place the Job may connect to
+
+# psql, from the official PostgreSQL image (18.7-alpine3.25, for amd64 and arm64).
+image: public.ecr.aws/docker/library/postgres@sha256:8b91ad9fee480dd9c050dd82285299bd6922db2a7cf19afb00fdb936ec561ce5
+
+# Name of the secret store (platform/config) and the Secrets Manager entry with the administrator
+# login. The first %s is the environment, the second the application.
+secretStore: aws-secrets-manager
+adminSecretPath: platform/%s/%s/database/admin

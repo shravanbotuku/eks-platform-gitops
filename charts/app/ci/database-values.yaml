@@ -1,0 +1,13 @@
+# A made-up inner service that uses the application's database.
+app: audit
+application: loan-review
+team: team-operations
+exposure: internal
+image:
+  repository: loan-review-audit
+  tag: "1.0.0"
+database:
+  host: loan-review.example.com
+  port: 5432
+  name: loan_review
+  region: us-east-1

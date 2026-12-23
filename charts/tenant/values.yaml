@@ -17,6 +17,7 @@ deployRepo: ""
 #   <service>:
 #     path: <folder in the deploy repository>
 #     edge: true
+#     database: true
 services: {}
 
 # The registry host put in front of every service's image name (the root chart passes it in).
@@ -28,6 +29,12 @@ imageRegistry: ""
 loadBalancerCidrs:
   external: []
   internal: []
+
+# The AWS region, and the databases by application name (the root chart passes them in). A service with
+# "database: true" gets its application's entry. Without an entry the switch does nothing, because
+# the platform starts before the database exists.
+region: ""
+databases: {}
 
 # Also present in the tenant file; only the root chart's ApplicationSet reads it.
 environments: {}

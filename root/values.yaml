@@ -32,3 +32,8 @@ accessLogsBucket: "" # the S3 bucket for the access logs of both load balancers
 
 # Optional. True when the infra repo has set up ArgoCD's GitHub login; creates its secret.
 argocdGithubLogin: false
+
+# Optional. The applications' databases, by application name; the infra repo passes them in once they
+# exist. Which services use one is decided in the tenant file ("database: true").
+#   loan-review: {host: <address>, port: 5432, name: loan_review, cidrs: [<the database's subnets>]}
+databases: {}

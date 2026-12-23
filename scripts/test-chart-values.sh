@@ -58,7 +58,9 @@ count "no secret and no env by default" 0 'secretKeyRef:|^ +env:' "${app}"
 tenant="$(helm template test charts/tenant --values charts/tenant/ci/test-values.yaml)"
 count "the edge rule names the load balancer ranges" 2 'cidr: 10\.0\.[01]\.0/24' "${tenant}"
 tenant="$(helm template test charts/tenant --values charts/tenant/ci/internal-values.yaml)"
-count "without ranges the edge rule names none" 0 'cidr: 10\.' "${tenant}"
+edge="$(sed -n '/^  name: allow-load-balancer$/,/^---/p' <<< "${tenant}")"
+count "without ranges the edge rule names none" 0 'cidr:' "${edge}"
+count "but it is there" 1 'port: http}' "${edge}"
 
 # The infra repo passes the DNS zone only when there is one. Both cases must keep working.
 root="$(helm template test root --values root/ci/test-values.yaml)"
@@ -102,6 +104,51 @@ count "without values there is no firewall, log setting or login secret" 0 'wafv
 count "the ArgoCD address does not depend on GitHub login" 1 '^kind: Ingress$' "${config}"
 config="$(helm template test platform/config --values platform/config/ci/no-domain-values.yaml --set argocdGithubLogin=true)"
 count "GitHub login without a zone creates no secret" 0 '^kind: ExternalSecret' "${config}"
+
+# The application's database, set and empty. The real tenant file, so its "database: true" lines count.
+review=tenants/team-operations/loan-review.yaml
+databases=(--set region=us-east-1 --set databases.loan-review.host=loan-review.example.com
+  --set databases.loan-review.port=5432 --set databases.loan-review.name=loan_review
+  --set 'databases.loan-review.cidrs={10.0.4.0/24,10.0.5.0/24}')
+refused app "set by the platform" --set database.host=db.example.com --set 'env[0].name=DATABASE_USER' --set 'env[0].value=api'
+refused root databases --set databases.loan-review.port=5433
+refused root databases --set databases.other.host=db.example.com
+
+tenant="$(helm template test charts/tenant --values "${review}" --set environment=dev "${databases[@]}")"
+count "two services get the database's address" 2 '^ +host: "loan-review\.example\.com"$' "${tenant}"
+count "the third gets none" 1 '^ +host: ""$' "${tenant}"
+rule="$(sed -n '/^  name: allow-database$/,/^---/p' <<< "${tenant}")"
+count "only api and audit may reach the database" 1 'values: \["api","audit"\]' "${rule}"
+count "at the database's subnets and the Pod Identity agent only" 3 'cidr: ' "${rule}"
+count "the Pod Identity agent is one address" 1 'cidr: 169\.254\.170\.23/32' "${rule}"
+count "on ports 5432 and 80 only" 2 'port: (5432|80)\}' "${rule}"
+tenant="$(helm template test charts/tenant --values "${review}" --set environment=dev --set region=us-east-1)"
+count "without a database no service gets an address" 3 '^ +host: ""$' "${tenant}"
+count "without a database there is no rule and no certificate" 0 'allow-database|rds-ca|169\.254\.170\.23/32' "${tenant}"
+tenant="$(helm template test charts/tenant --values tenants/team-lending/loan-portal.yaml --set environment=dev "${databases[@]}")"
+count "another application gets nothing" 0 'loan-review\.example\.com|allow-database|rds-ca' "${tenant}"
+
+app="$(helm template test charts/app --values charts/app/ci/database-values.yaml)"
+count "the service gets its six settings" 6 'name: (DATABASE_(HOST|PORT|NAME|USER|CA_FILE)|AWS_REGION),' "${app}"
+count "it signs in under its own name" 1 'name: DATABASE_USER, value: "audit"' "${app}"
+count "never a password" 0 'DATABASE_PASSWORD' "${app}"
+app="$(helm template test charts/app --values charts/app/ci/database-values.yaml --set database.host=)"
+count "without a database the service gets no settings" 0 'DATABASE_|AWS_REGION|rds-ca' "${app}"
+
+root="$(helm template test root --values root/ci/test-values.yaml)"
+count "with a database there is a setup for it" 1 '^  name: databases$' "${root}"
+root="$(helm template test root --values root/ci/no-domain-values.yaml)"
+count "without one there is none" 0 '^  name: databases$' "${root}"
+setup="$(helm template test platform/database --values "${review}" --set environment=dev --set region=us-east-1 --set 'cidrs={10.0.4.0/24}')"
+count "the setup covers the services that use the database" 1 '^  services: "api,audit"$' "${setup}"
+count "it reads the login infra writes" 1 'key: platform/dev/loan-review/database/admin$' "${setup}"
+
+# Helm charts cannot share a file, so there are two copies of the RDS certificates.
+if diff -rq --exclude=setup.sql charts/tenant/files platform/database/files; then
+  echo "ok: both copies of the RDS certificates are the same"
+else
+  failed=1
+fi
 
 [ "${failed}" = 0 ] || exit 1
 echo "Chart value tests passed"
