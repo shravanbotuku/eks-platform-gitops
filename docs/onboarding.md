@@ -1,7 +1,7 @@
 # Tenancy, policies and monitoring
 
 How a team's application gets onto the platform, which guardrails it gets, and what checks it on the way in.
-Written offline: nothing here has run on a cluster yet (see [Verification](#verification)).
+Both demo applications run on it. What has been checked is under [Verification](#verification).
 
 ## Applications and services
 
@@ -216,9 +216,10 @@ Alertmanager (no receivers yet), Grafana, kube-state-metrics, node-exporter.
 
 ## Verification
 
-Not run yet. To be recorded at the rebuild, with real output only:
+The platform has been running in `dev` since 23 December 2026. Timings and problems are in the
+[rebuild log](https://github.com/shravanbotuku/eks-platform-infra/blob/main/docs/runbooks/rebuild-log.md). A box is ticked only when that exact check has a recorded result:
 
-- [ ] Kyverno and the policies sync to Healthy; `kubectl get validatingpolicies` lists seven policies
+- [x] ([output](https://github.com/shravanbotuku/eks-platform-infra/blob/main/docs/runbooks/evidence/2026-12-23/network/policy-refusals.txt)) Kyverno and the policies sync to Healthy; `kubectl get validatingpolicies` lists seven policies
 - [ ] A pod with `:latest` in `loan-portal` is rejected with the policy's message; the same pod in `default`
       is not
 - [ ] An Ingress with `alb-external` in an internal namespace is rejected

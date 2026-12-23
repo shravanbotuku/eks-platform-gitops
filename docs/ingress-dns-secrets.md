@@ -28,6 +28,10 @@ turns on access logs for both load balancers. Both values contain the account ID
 Clearing a value later does not switch the feature off on a load balancer that already exists: the controller
 leaves settings alone when they are missing.
 
+**Who reaches the internal load balancer.** The infra repo passes `internalBalancerSecurityGroup`, a security group that
+accepts only the Client VPN on port 443. It is set on ArgoCD's ingress alone, because the controller uses it for the
+whole shared load balancer. When it is empty, the controller makes an open group instead.
+
 ## DNS: a delegated sub-zone
 
 Each environment publishes its names in its own Route 53 hosted zone, a sub-domain of the personal domain,
@@ -107,7 +111,8 @@ Created by hand, so no value ever enters Git or Terraform state:
 
 ## Verification
 
-Not run yet. Real results will be recorded here:
+The platform has been running in `dev` since 23 December 2026. Timings and problems are in the
+[rebuild log](https://github.com/shravanbotuku/eks-platform-infra/blob/main/docs/runbooks/rebuild-log.md). A box is ticked only when that exact check has a recorded result:
 
 - [ ] All Applications Healthy and Synced (load balancer controller and External Secrets stay Synced)
 - [ ] The internal ALB appears when the ArgoCD Ingress is applied (time from sync to active)
