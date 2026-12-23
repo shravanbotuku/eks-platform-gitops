@@ -11,6 +11,8 @@ spec:
   role: {{ .Values.karpenterNodeRole | quote }}
   amiSelectorTerms:
     - alias: {{ .Values.ec2NodeClass.amiAlias }}
+  kubelet:
+    maxPods: {{ .Values.ec2NodeClass.maxPods }}
   # The infra repo tags the private subnets and the cluster security group with
   # karpenter.sh/discovery=<cluster name>; nodes go only there.
   subnetSelectorTerms:
