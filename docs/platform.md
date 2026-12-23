@@ -7,7 +7,8 @@ Everything else in the cluster comes from this repo.
 
 ```
 root/        the only thing ArgoCD points at: one template per platform service, plus the projects
-platform/    one folder per service (values only), config/ for NodePool and EC2NodeClass, kyverno-policies/
+platform/    one folder per service (values only), config/ for NodePool and EC2NodeClass, kyverno-policies/,
+             database/ for the users inside the databases
 charts/      our own charts for teams: tenant (guardrails per app) and app (the golden-path chart)
 tenants/     one file per team app; adding a file onboards the app
 docs/        how things work and why
@@ -58,31 +59,40 @@ The `environment` value selects the settings:
 
 ### Adding an environment
 
-1. In the infra repo, fill in `params/<env>/terraform.tfvars` for the network, cluster and argocd roots and
-   apply them. That creates the cluster and its ArgoCD.
-2. Set `create_root_application = true` there. The new ArgoCD then reads `root/` with its own values.
-3. Pin it to a release tag with `gitops_revision` (the infra repo passes it as `gitopsRevision`).
+1. In the infra repo, fill in `params/<env>/terraform.tfvars` for the roots the environment needs (`network`,
+   `cluster` and `argocd`; `database` for `loan-review`'s database; `dns` for web addresses) and apply them. The image
+   registry is shared: all environments use the one in dev.
+2. Set `create_root_application = true` in its `argocd` settings. The new ArgoCD then reads `root/` with its own values.
+3. Pin it to a release tag with `gitops_revision`.
+4. Add `<env>: true` under `environments` in the tenant files, and a `values-<env>.yaml` for each service in the
+   deploy repositories.
+
+The secrets an environment needs are created by hand, once: see
+[ingress-dns-secrets.md](ingress-dns-secrets.md#secrets).
 
 ### Promoting a change
 
-dev follows `main`, so a merge reaches dev at once. qa and prod follow a tag. After dev has shown the change
-works, tag this repo (for example `v0.2.0`) and move qa's pointer to that tag in the infra repo, then prod's
-later. Rolling back is moving the pointer back. The infra repo needs one change for this: pass
-`gitops_revision` as the `gitopsRevision` value (it currently sets only the root Application's own revision).
+dev follows `main`, so a merge reaches dev at once. qa and prod are meant to follow a tag. After dev has shown the
+change works, tag this repo (for example `v0.2.0`), set `gitops_revision` in qa's `argocd` settings to that tag and
+apply, then prod's later. The infra repo uses that one setting for the root Application and passes it on as
+`gitopsRevision`, so every Application moves together. Rolling back is setting the previous tag.
 
-## Sync waves and their limit
+This pins this repository only. The services' settings come from `main` of the deploy repositories, one file per
+environment.
 
-A sync wave orders the objects of one sync. Inside the root Application it works as expected: the project
-(wave -1) is created before the Applications. Between Applications it only orders their creation: ArgoCD 1.8
-removed the health check for the `Application` kind, so the root does not wait for the Karpenter Application
-to be healthy before it creates `platform-config`. On a fresh cluster `platform-config` can try to sync before
-the Karpenter CRDs exist. Two settings cover this:
+## Sync waves
 
-- `SkipDryRunOnMissingResource` on the NodePool and EC2NodeClass, so a missing CRD does not fail the dry run;
+A sync wave orders the objects of one sync. ArgoCD does not check the health of an `Application` object by default,
+so the root would create the next wave without waiting. The infra repo adds that health check back when it installs
+ArgoCD: the root now waits for each wave's Applications to be healthy before it creates the next.
+
+The price: one unhealthy Application holds back every wave after it. For example, Grafana waiting for its login
+secret keeps the `tenants` ApplicationSet from being created. Look for the first Application that is not healthy.
+
+Two settings still help on a fresh cluster:
+
+- `SkipDryRunOnMissingResource` on the resources whose CRDs another Application installs;
 - a retry policy on every Application (10 tries, backoff from 10 seconds up to 3 minutes).
-
-The cleaner fix is to restore the Application health check in ArgoCD's `argocd-cm`, which lives in the infra
-repo. Until then, retries make the first sync converge.
 
 ## Karpenter
 

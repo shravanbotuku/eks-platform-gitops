@@ -3,14 +3,16 @@
 > Work in progress. All platform services, policies and tenancy are written but not yet synced to a cluster.
 > Nothing here is a measured result yet.
 
-Platform services, policies and tenancy for a multi-team EKS platform, deployed by ArgoCD. This is the second
-repo of a three-repo project:
+Platform services, policies and tenancy for a multi-team EKS platform, deployed by ArgoCD. It is the second
+layer of the project:
 
 | Repo | Layer |
 |---|---|
-| `eks-platform-infra` | Cloud and cluster: network, EKS, nodes, identity, ArgoCD bootstrap |
+| `eks-platform-infra` | Cloud and cluster: network, DNS, EKS, identity, database, image registry, ArgoCD install |
 | `eks-platform-gitops` (this repo) | Platform services, policies, tenancy, ArgoCD ApplicationSets |
-| `eks-platform-apps` | Demo applications, image pipeline, per-environment settings |
+| `loan-portal-web`, `loan-portal-applications-api`, `loan-portal-status-api` | The services of the `loan-portal` demo application, each with its image pipeline |
+| `loan-review-api`, `loan-review-decision-engine`, `loan-review-audit` | The services of the `loan-review` demo application, each with its image pipeline |
+| `loan-portal-deploy`, `loan-review-deploy` | What each service is deployed with, per environment |
 
 ArgoCD, installed by the infra repo, watches this repo and keeps the cluster in line with it. How that works
 is in [docs/platform.md](docs/platform.md). The repo holds no account, cluster or network identifiers: the
@@ -27,7 +29,7 @@ platform/kyverno-policies/   Kyverno admission policies, with CLI tests
 charts/tenant/        guardrails per app: namespace, quota, LimitRange, NetworkPolicies, RBAC, AppProject
 charts/app/           golden-path application chart that passes every policy by default
 tenants/              one file per application, listing its services, with a JSON schema
-docs/                 how things work (platform, ingress, DNS and secrets, tenancy and policies)
+docs/                 how things work (platform, ingress, DNS and secrets, tenancy and policies, databases)
 ```
 
 ## Checks on every pull request
