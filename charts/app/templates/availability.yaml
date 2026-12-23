@@ -21,6 +21,8 @@ spec:
           averageUtilization: {{ .Values.replicas.targetCPUUtilizationPercentage | int }}
 ---
 # Node replacements (Karpenter consolidation, expiry) take at most one pod at a time.
+# A pod that is not ready may always be moved: it serves nobody, and otherwise one broken pod stops its
+# node from ever being emptied.
 apiVersion: policy/v1
 kind: PodDisruptionBudget
 metadata:
@@ -29,6 +31,7 @@ metadata:
     {{- include "app.labels" . | nindent 4 }}
 spec:
   maxUnavailable: 1
+  unhealthyPodEvictionPolicy: AlwaysAllow
   selector:
     matchLabels:
       {{- include "app.selector" . | nindent 6 }}
