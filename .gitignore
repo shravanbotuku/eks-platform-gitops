@@ -9,6 +9,9 @@ root/charts/
 .env.*
 !.env.example
 *.pem
+# The one exception: the public RDS certificate bundles from AWS (certificates only, no keys).
+!charts/tenant/files/rds-ca-*.pem
+!platform/database/files/rds-ca-*.pem
 *.key
 *.p12
 *.pfx
