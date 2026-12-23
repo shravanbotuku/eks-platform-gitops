@@ -76,16 +76,14 @@ grafana:
     existingSecret: grafana-admin
     userKey: admin-user
     passwordKey: admin-password
-  # A first start on a small node took longer than the chart default allows (60s, then 10
-  # failures 10s apart), and Grafana was killed while still starting.
-  livenessProbe:
-    initialDelaySeconds: 240
+  # At a 256Mi limit Grafana 13 re-read its own files from disk for minutes and was killed by
+  # its liveness probe while starting.
   resources:
     requests:
       cpu: 50m
-      memory: 128Mi
-    limits:
       memory: 256Mi
+    limits:
+      memory: 512Mi
 
 kube-state-metrics:
   resources:
