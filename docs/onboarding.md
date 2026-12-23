@@ -76,8 +76,7 @@ file; removing one deletes its workloads (its Application has the cascade finali
 defaults, not measured). A service that asks for more than the defaults shrinks that room; the quota
 rejects pods that do not fit.
 
-The network rules need the VPC CNI's network policy agent. That is an infra-repo setting (see the hand-over
-note). A service marked `database: true` may also reach its application's database: see [database.md](database.md).
+The network rules need the VPC CNI's network policy agent, which the infra repo switches on. A service marked `database: true` may also reach its application's database: see [database.md](database.md).
 
 ## Calls between applications
 
@@ -181,7 +180,7 @@ The tests in `platform/kyverno-policies/tests` give each policy a passing resour
 platform-namespace resource it must skip. Run them with `scripts/validate-policies.sh` (Kyverno CLI and Helm
 on the PATH).
 
-Not yet: image signature checks (`ImageValidatingPolicy`) wait for signed images from the apps repo.
+Not yet: image signature checks (`ImageValidatingPolicy`) wait until the service pipelines sign their images.
 
 ## Monitoring
 
@@ -210,7 +209,8 @@ Alertmanager (no receivers yet), Grafana, kube-state-metrics, node-exporter.
   real, merge the removal, then delete by hand: its service Applications in `argocd` (this removes the workloads),
   then the AppProject `<team>-<app>`, then the namespace.
 - Tenant pods cannot reach private addresses over HTTPS. If interface VPC endpoints are on (the infra repo's prod
-  settings), AWS APIs behind them resolve to private addresses and are blocked too. No service calls AWS today.
+  settings), AWS APIs behind them resolve to private addresses and are blocked too. No service calls an AWS API over
+  HTTPS today: the database sign-in uses the Pod Identity agent on the node, which has its own rule.
 - Prometheus and Grafana sizes are starting values, not measurements.
 
 ## Verification

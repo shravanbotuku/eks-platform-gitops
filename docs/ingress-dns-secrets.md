@@ -72,15 +72,21 @@ and the local admin account stays as a break-glass login. The `ExternalSecret` i
 passes `argocdGithubLogin: true` and there is a domain; otherwise it would wait for an entry that does not exist, and an
 unhealthy `platform-config` holds back the waves after it.
 
-## What the infra repo must provide
+## What has to exist outside this repo
 
-Listed in the shared hand-over note and built there:
+The infra repo creates:
 
 - Pod Identity roles for `kube-system/aws-load-balancer-controller`, `external-dns/external-dns` and
   `external-secrets/external-secrets`.
-- The Route 53 sub-zone and an ACM certificate covering `argocd.<zone>`.
-- Dex enabled in the ArgoCD install, with `url` set to the same address.
-- The Secrets Manager entry (created by hand; the value never enters Terraform).
+- The Route 53 sub-zone and its certificate (`dns` root). Delegating the sub-zone is one NS record added by hand.
+- ArgoCD with Dex and its address, when there is a zone and an admin user.
+
+Created by hand, so no value ever enters Git or Terraform state:
+
+| Secrets Manager entry | Keys | Needed when |
+|---|---|---|
+| `platform/<env>/argocd/dex-github` | `clientID`, `clientSecret` | GitHub sign-in is on |
+| `platform/<env>/grafana/admin` | `admin-user`, `admin-password` | Before the first sync: Grafana waits for it, and the tenants wait for Grafana |
 
 ## Versions
 
@@ -88,7 +94,7 @@ Listed in the shared hand-over note and built there:
 |---|---|---|
 | aws-load-balancer-controller | 3.8.0 | latest at the time of writing |
 | external-dns | 1.24.0 (app 0.24.0) | latest |
-| external-secrets | 2.15.0 | not 3.0.0: that is a new major release only days old |
+| external-secrets | 2.15.0 | not 3.0.0: that major release was only days old when this was chosen |
 
 ## Known risks, to check at the rebuild
 
@@ -97,7 +103,7 @@ Listed in the shared hand-over note and built there:
   report permanent drift. Confirm both show Synced and stay so.
 - **Two default storage classes.** EKS ships a default `gp2` class; ours (`gp3`) is also marked default. Kubernetes
   picks the newest default. Confirm a PVC without a class gets `gp3`.
-- **ExternalDNS cannot create a record** without its role: it fails with an access error until the infra pieces exist.
+- **ExternalDNS cannot create a record** without its role: it fails with an access error if the infra `cluster` root was applied before the `dns` root. Apply `cluster` again.
 
 ## Verification
 

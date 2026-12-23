@@ -73,5 +73,5 @@ Each time a workflow adds a new third-party action, add it to the allow list abo
 
 Active, with no bypass actors: block deletion, block force push, linear history, signed commits, pull request
 required (squash only, no approval needed, as there is one maintainer), and the required status checks
-`yamllint`, `charts`, `gitleaks`, `actionlint` and `zizmor`, up to date with `main`. Created with
+`yamllint`, `charts`, `policies`, `tenants`, `gitleaks`, `actionlint` and `zizmor`, up to date with `main`. Created with
 `gh api -X POST repos/OWNER/REPO/rulesets` once CI had run, so the check names existed.
