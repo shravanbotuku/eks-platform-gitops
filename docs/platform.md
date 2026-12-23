@@ -114,6 +114,7 @@ cannot run on nodes it manages.
   - Consolidation `WhenEmptyOrUnderutilized` after 1 minute, one node at a time.
   - Nodes expire after 7 days and get at most 24 hours to drain.
 - **EC2NodeClass `general`:**
+  - 30 pods per node, because Karpenter does not know about prefix delegation and would allow 8 to 11 on a small one.
   - Pinned AL2023 AMI alias; bumping the alias is a PR, and Karpenter replaces the nodes as drifted.
   - IMDSv2 only, with hop limit 1.
   - Encrypted 20 GiB gp3 root volume.
