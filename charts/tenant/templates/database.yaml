@@ -1,0 +1,49 @@
+{{- $database := get .Values.databases .Values.app }}
+{{- $services := list }}
+{{- range $name, $service := .Values.services }}
+{{- if $service.database }}{{ $services = append $services $name }}{{ end }}
+{{- end }}
+{{- if and $database $services }}
+{{- $ca := .Files.Get (printf "files/rds-ca-%s.pem" .Values.region) }}
+{{- if not $ca }}{{ fail (printf "no RDS certificate bundle for region %s: add files/rds-ca-%s.pem" .Values.region .Values.region) }}{{ end }}
+# What the services that use the application's database need, besides their settings (charts/app).
+# The certificates of the AWS authority that signs RDS servers, for this region. Public. With them a
+# service can check that it really talks to the database.
+# Source: https://truststore.pki.rds.amazonaws.com/<region>/<region>-bundle.pem
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rds-ca
+  namespace: {{ .Values.app }}
+data:
+  rds-ca.pem: |
+    {{- $ca | trim | nindent 4 }}
+---
+# Only these services' pods may reach the database, and the EKS Pod Identity agent on their own
+# node, which hands out the AWS credentials they sign in with.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-database
+  namespace: {{ .Values.app }}
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: {{ $services | toJson }}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        {{- range $database.cidrs }}
+        - ipBlock:
+            cidr: {{ . }}
+        {{- end }}
+      ports:
+        - {protocol: TCP, port: {{ $database.port }}}
+    - to:
+        - ipBlock:
+            cidr: 169.254.170.23/32
+      ports:
+        - {protocol: TCP, port: 80}
+{{- end }}

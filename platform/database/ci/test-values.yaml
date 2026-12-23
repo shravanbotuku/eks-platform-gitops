@@ -1,0 +1,14 @@
+# Made-up application: two services with a database, one without.
+app: loan-review
+environment: dev
+region: us-east-1
+cidrs: [10.0.4.0/24, 10.0.5.0/24]
+services:
+  api:
+    path: api
+    database: true
+  audit:
+    path: audit
+    database: true
+  decision-engine:
+    path: decision-engine

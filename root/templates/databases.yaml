@@ -1,0 +1,55 @@
+{{- if .Values.databases }}
+# Users and schemas inside the applications' databases. The infra repo creates the servers and
+# passes them in as "databases"; while it passes none, nothing here is created.
+# One Application per tenant file whose application has a database (platform/database).
+# Wave 5, next to the tenants: a problem here does not hold the applications back. Their services
+# wait, not ready, until their users exist.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: databases
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "5"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    {{- range $app, $database := .Values.databases }}
+    - git:
+        repoURL: {{ include "root.repoURL" $ }}
+        revision: {{ include "root.revision" $ }}
+        files:
+          - path: tenants/*/{{ $app }}.yaml
+        values:
+          cidrs: {{ $database.cidrs | toJson | quote }}
+      selector:
+        matchLabels:
+          environments.{{ $.Values.environment }}: "true"
+    {{- end }}
+  template:
+    metadata:
+      name: {{`'database-{{ .app }}'`}}
+    spec:
+      project: platform
+      source:
+        repoURL: {{ include "root.repoURL" . }}
+        targetRevision: {{ include "root.revision" . }}
+        path: platform/database
+        helm:
+          valueFiles:
+            - {{`'../../{{ .path.path }}/{{ .path.filename }}'`}}
+          # Text, not an object, because the list of ranges is filled in per application.
+          values: |
+            environment: {{ .Values.environment }}
+            region: {{ .Values.region }}
+            cidrs: {{`{{ .values.cidrs }}`}}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: database-setup
+      syncPolicy:
+        {{- include "root.syncPolicy" . | nindent 8 }}
+        managedNamespaceMetadata:
+          labels:
+            pod-security.kubernetes.io/enforce: restricted
+{{- end }}

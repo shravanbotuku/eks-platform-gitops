@@ -15,3 +15,11 @@ services:
         services: [applications-api]
   audit:
     path: audit
+    database: true
+region: us-east-1
+databases:
+  loan-review:
+    host: loan-review.example.com
+    port: 5432
+    name: loan_review
+    cidrs: [10.0.4.0/24, 10.0.5.0/24]

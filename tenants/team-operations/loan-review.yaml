@@ -18,7 +18,9 @@ services:
     allowFrom:
       - app: loan-portal
         services: [applications-api, status-api]
+    database: true # keeps applications and decisions; in memory while there is no database
   decision-engine:
     path: decision-engine
   audit:
     path: audit
+    database: true # keeps the audit events

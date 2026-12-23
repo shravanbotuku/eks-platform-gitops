@@ -1,0 +1,79 @@
+{{- $services := list }}
+{{- range $name, $service := .Values.services }}
+{{- if $service.database }}{{ $services = append $services $name }}{{ end }}
+{{- end }}
+{{- $ca := .Files.Get (printf "files/rds-ca-%s.pem" .Values.region) }}
+{{- if not $ca }}{{ fail (printf "no RDS certificate bundle for region %s: add files/rds-ca-%s.pem" .Values.region .Values.region) }}{{ end }}
+# What the Job runs. ArgoCD does not compare Jobs that are hooks, so everything that should start a
+# new run when it changes is in here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.app }}-database-setup
+data:
+  services: {{ join "," $services | quote }}
+  rds-ca.pem: |
+    {{- $ca | trim | nindent 4 }}
+  setup.sql: |
+    {{- .Files.Get "files/setup.sql" | trim | nindent 4 }}
+---
+# Creates the users and schemas inside the database. RDS has no way to do this from Terraform
+# without a connection into the VPC, so it runs here. A sync hook: it runs again on every sync and
+# adds only what is missing. Wave 1: after the login above is ready.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ .Values.app }}-database-setup
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  backoffLimit: 4
+  activeDeadlineSeconds: 600
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ .Values.app }}-database-setup
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 70 # postgres, in the Alpine image
+        runAsGroup: 70
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: psql
+          image: {{ .Values.image }}
+          command: [psql]
+          args: [--no-psqlrc, --set, services=$(SERVICES), --file, /setup/setup.sql]
+          env:
+            - name: SERVICES
+              valueFrom:
+                configMapKeyRef: {name: {{ .Values.app }}-database-setup, key: services}
+            {{- range $variable, $key := dict "PGHOST" "host" "PGPORT" "port" "PGDATABASE" "database" "PGUSER" "username" "PGPASSWORD" "password" }}
+            - name: {{ $variable }}
+              valueFrom:
+                secretKeyRef: {name: {{ $.Values.app }}-database-admin, key: {{ $key }}}
+            {{- end }}
+            # Encrypted, and only to the server the certificate names.
+            - {name: PGSSLMODE, value: verify-full}
+            - {name: PGSSLROOTCERT, value: /setup/rds-ca.pem}
+            - {name: PGCONNECT_TIMEOUT, value: "10"}
+          resources:
+            requests: {cpu: 50m, memory: 32Mi}
+            limits: {memory: 128Mi}
+          securityContext:
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - {name: setup, mountPath: /setup, readOnly: true}
+      volumes:
+        - name: setup
+          configMap:
+            name: {{ .Values.app }}-database-setup

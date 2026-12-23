@@ -1,4 +1,6 @@
+{{- $database := get .Values.databases .Values.app | default dict }}
 {{- range $name, $service := .Values.services }}
+{{- $useDatabase := and $service.database $database }}
 ---
 # One ArgoCD Application per service. It deploys the golden-path chart (charts/app, from this
 # repository) with the values from the application's deploy repository: <path>/values-<environment>.yaml
@@ -33,6 +35,12 @@ spec:
           edge: {{ $service.edge | default false }}
           domain: {{ $.Values.domain | quote }}
           imageRegistry: {{ $.Values.imageRegistry | quote }}
+          # Every key is always set, so a service's own file cannot fill one in.
+          database:
+            host: {{ ternary $database.host "" (not (empty $useDatabase)) | quote }}
+            port: {{ $database.port | default 5432 }}
+            name: {{ ternary $database.name "" (not (empty $useDatabase)) | quote }}
+            region: {{ $.Values.region | quote }}
     - repoURL: {{ $.Values.deployRepo }}
       targetRevision: main
       ref: values

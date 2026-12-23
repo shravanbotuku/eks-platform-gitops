@@ -77,7 +77,7 @@ defaults, not measured). A service that asks for more than the defaults shrinks 
 rejects pods that do not fit.
 
 The network rules need the VPC CNI's network policy agent. That is an infra-repo setting (see the hand-over
-note). Egress to a database (port 5432) is not allowed yet; it is added when the database exists.
+note). A service marked `database: true` may also reach its application's database: see [database.md](database.md).
 
 ## Calls between applications
 
@@ -152,8 +152,8 @@ secretEnv:
 ```
 
 The Secret comes from AWS Secrets Manager through an ExternalSecret that the platform adds; a service cannot
-create one from its deploy repository. None exists yet: the first are the loan-review database users, once
-there is a database. A pod waits while its Secret is missing, and needs a restart to pick up a changed value.
+create one from its deploy repository. None exists yet: the services sign in to the database without a password
+([database.md](database.md)). A pod waits while its Secret is missing, and needs a restart to pick up a changed value.
 
 ## Admission policies (Kyverno)
 

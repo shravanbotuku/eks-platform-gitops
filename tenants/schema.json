@@ -52,6 +52,10 @@
             "pattern": "^[a-z0-9][a-z0-9-]*(/[a-z0-9][a-z0-9-]*)*$"
           },
           "edge": {"type": "boolean"},
+          "database": {
+            "description": "The service uses the application's database: it gets its address, may reach it, and gets a user and a schema of its own in it. Does nothing while the environment has no database for the application.",
+            "type": "boolean"
+          },
           "allowFrom": {
             "description": "Services of other applications that may call this service, on its http port. Every entry needs a matching callsTo on the calling service (scripts/test-network-rules.sh checks).",
             "type": "array",

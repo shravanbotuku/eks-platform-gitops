@@ -23,7 +23,7 @@ Application then deploys its own service. Adding a service is adding one templat
 
 The infra repo passes six required values: `environment`, `region`, `clusterName`, `vpcId`, `karpenterNodeRole`
 and `karpenterInterruptionQueue`, and optional ones: `gitopsRevision` (below); `loadBalancerCidrs` and `imageRegistry` (see
-[onboarding.md](onboarding.md)); `domains` (the environment's DNS zone), `webAclArn`, `accessLogsBucket` and
+[onboarding.md](onboarding.md)); `databases` (see [database.md](database.md)); `domains` (the environment's DNS zone), `webAclArn`, `accessLogsBucket` and
 `argocdGithubLogin` (see [ingress-dns-secrets.md](ingress-dns-secrets.md)). `root/values.schema.json`
 makes the six required and rejects any other key, so a typo fails the render instead of producing a
 half-configured platform. This repo holds no cluster, network or account identifiers.
@@ -39,6 +39,7 @@ half-configured platform. This repo holds no cluster, network or account identif
 | `platform-config.yaml` | 3 | NodePool, EC2NodeClass, storage classes, ingress classes, secret store, ArgoCD address | `platform/config/` |
 | `kyverno-policies.yaml` | 3 | the admission policies | `platform/kyverno-policies/` |
 | `monitoring.yaml` | 4 | Prometheus, Alertmanager, Grafana in `monitoring` | upstream kube-prometheus-stack 96.9.1, values in `platform/monitoring/` |
+| `databases.yaml` | 5 | Users and schemas inside the applications' databases, in `database-setup`; nothing while there is no database | `platform/database/` |
 | `tenants.yaml` | -1 and 5 | the `tenants` project, and an ApplicationSet that reads `tenants/` and deploys one bundle per application | `charts/tenant/`, `charts/app/` |
 
 Every platform Application syncs automatically, prunes what is removed from Git, and reverts manual changes
