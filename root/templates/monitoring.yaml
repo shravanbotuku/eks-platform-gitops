@@ -24,11 +24,17 @@ spec:
         valuesObject:
           {{- if $domain }}
           grafana:
-            # Same pattern as ArgoCD: internal load balancer, reachable over the Client VPN.
+            # Reachable over the Client VPN only. With a security group from the infra repo Grafana has its
+            # own load balancer, so opening it to developers opens nothing else. The last annotation keeps
+            # the controller's own rules from the load balancer to the pods.
             ingress:
               enabled: true
-              ingressClassName: alb-internal
+              ingressClassName: {{ if .Values.dashboardsBalancerSecurityGroup }}alb-dashboards{{ else }}alb-internal{{ end }}
               annotations:
+                {{- with .Values.dashboardsBalancerSecurityGroup }}
+                alb.ingress.kubernetes.io/security-groups: {{ . | quote }}
+                alb.ingress.kubernetes.io/manage-backend-security-group-rules: "true"
+                {{- end }}
                 alb.ingress.kubernetes.io/target-type: ip
                 alb.ingress.kubernetes.io/healthcheck-path: /api/health
                 alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80},{"HTTPS":443}]'

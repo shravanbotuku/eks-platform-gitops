@@ -76,6 +76,7 @@ count "without a zone the domain is empty" 2 '^ +domain: ""$' "${root}"
 arn="arn:aws:wafv2:us-east-1:$(printf '1%.0s' {1..12}):regional/webacl/example/example"
 refused root webAclArn --set webAclArn=my-firewall
 refused root internalBalancerSecurityGroup --set internalBalancerSecurityGroup=0.0.0.0/0
+refused root dashboardsBalancerSecurityGroup --set dashboardsBalancerSecurityGroup=0.0.0.0/0
 refused root argocdGithubLogin --set argocdGithubLogin=maybe
 refused app "without a registry host" --set imageRegistry=registry.example.com --set image.repository=other.example.com/web
 
@@ -87,7 +88,14 @@ root="$(helm template test root --values root/ci/test-values.yaml --set internal
 count "the root chart passes the security group" 1 '^ +internalBalancerSecurityGroup: "sg-0abc0abc0abc0abc0"$' "${root}"
 count "the root chart passes the login switch" 1 '^ +argocdGithubLogin: true$' "${root}"
 root="$(helm template test root --values root/ci/no-domain-values.yaml)"
-count "without them the root chart passes empty values" 5 '^ +(imageRegistry|webAclArn|accessLogsBucket|internalBalancerSecurityGroup): ""$|^ +argocdGithubLogin: false$' "${root}"
+count "without them the root chart passes empty values" 6 '^ +(imageRegistry|webAclArn|accessLogsBucket|internalBalancerSecurityGroup|dashboardsBalancerSecurityGroup): ""$|^ +argocdGithubLogin: false$' "${root}"
+
+root="$(helm template test root --values root/ci/test-values.yaml)"
+count "without a dashboards group Grafana shares the internal load balancer" 1 '^ +ingressClassName: alb-internal$' "${root}"
+root="$(helm template test root --values root/ci/test-values.yaml --set dashboardsBalancerSecurityGroup=sg-0def0def0def0def0)"
+count "with one Grafana has its own load balancer" 1 '^ +ingressClassName: alb-dashboards$' "${root}"
+count "and only Grafana gets that group" 1 'ingress\.kubernetes\.io/security-groups: "sg-0def0def0def0def0"$' "${root}"
+count "the root chart passes the dashboards group" 1 '^ +dashboardsBalancerSecurityGroup: "sg-0def0def0def0def0"$' "${root}"
 
 tenant="$(helm template test charts/tenant --values charts/tenant/ci/test-values.yaml)"
 count "every service gets the registry" 3 '^ +imageRegistry: "registry\.example\.com"$' "${tenant}"
@@ -106,6 +114,11 @@ count "GitHub login has its secret" 1 '^kind: ExternalSecret' "${config}"
 config="$(helm template test platform/config --values platform/config/ci/test-values.yaml --set internalBalancerSecurityGroup=sg-0abc0abc0abc0abc0)"
 count "the internal load balancer gets the security group, once" 1 'ingress\.kubernetes\.io/security-groups: "sg-0abc0abc0abc0abc0"$' "${config}"
 count "and the controller still opens the way to the pods" 1 'manage-backend-security-group-rules: "true"$' "${config}"
+count "without a dashboards group there is no class for it" 0 'alb-dashboards' "${config}"
+config="$(helm template test platform/config --values platform/config/ci/test-values.yaml --set dashboardsBalancerSecurityGroup=sg-0def0def0def0def0)"
+dashboards="$(sed -n '/^kind: IngressClassParams/,/^---/p' <<< "${config}" | sed -n '/^  name: alb-dashboards/,/^---/p')"
+count "the dashboards class is internal" 1 '^  scheme: internal$' "${dashboards}"
+count "and only the monitoring namespace may use it" 1 '^      kubernetes\.io/metadata\.name: monitoring$' "${dashboards}"
 config="$(helm template test platform/config --values platform/config/ci/test-values.yaml --set accessLogsBucket= --set argocdGithubLogin=false)"
 count "without a security group the ingress names none" 0 'security-group' "${config}"
 count "without values there is no firewall, log setting or login secret" 0 'wafv2AclArn|access_logs|^kind: ExternalSecret' "${config}"

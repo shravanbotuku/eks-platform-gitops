@@ -192,7 +192,7 @@ Alertmanager (no receivers yet), Grafana, kube-state-metrics, node-exporter.
 - EKS runs the control plane, so the scheduler, controller manager, etcd and kube-proxy targets are turned
   off, with their alerts.
 - Everything runs on Karpenter's nodes except node-exporter, which runs on every node.
-- Grafana is at `https://grafana.<zone>` on the internal load balancer, like ArgoCD. Its admin login comes
+- Grafana is at `https://grafana.<zone>` over the VPN, on its own load balancer in dev. Its admin login comes
   from Secrets Manager (`platform/<env>/grafana/admin`, keys `admin-user` and `admin-password`) through
   External Secrets.
 - Grafana has no disk: dashboards and data sources come from the chart.
