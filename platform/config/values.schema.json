@@ -11,6 +11,7 @@
     "webAclArn": {"type": "string"},
     "accessLogsBucket": {"type": "string"},
     "internalBalancerSecurityGroup": {"type": "string"},
+    "dashboardsBalancerSecurityGroup": {"type": "string"},
     "argocdGithubLogin": {"type": "boolean"}
   }
 }

@@ -1,8 +1,8 @@
-# Two ways in. Every Ingress picks one with ingressClassName; the controller builds one
+# The ways in. Every Ingress picks one with ingressClassName; the controller builds one
 # shared load balancer per class (the "group"), so ingresses do not each get their own ALB.
 #
 # alb-internal: private addresses only. Who may connect is decided by the security group set in
-# argocd-ingress.yaml: the Client VPN.
+# argocd-ingress.yaml: the Client VPN of the platform team.
 apiVersion: elbv2.k8s.aws/v1beta1
 kind: IngressClassParams
 metadata:
@@ -37,6 +37,48 @@ spec:
     kind: IngressClassParams
     name: alb-internal
 ---
+{{- if .Values.dashboardsBalancerSecurityGroup }}
+# alb-dashboards: private addresses only, for Grafana alone. More people may reach it than alb-internal
+# (the group is set on Grafana's ingress, root/templates/monitoring.yaml), so the controller ignores
+# the class outside the monitoring namespace: no application can end up on it by mistake.
+apiVersion: elbv2.k8s.aws/v1beta1
+kind: IngressClassParams
+metadata:
+  name: alb-dashboards
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+spec:
+  scheme: internal
+  ipAddressType: ipv4
+  group:
+    name: dashboards
+  namespaceSelector:
+    matchLabels:
+      kubernetes.io/metadata.name: monitoring
+  sslPolicy: ELBSecurityPolicy-TLS13-1-2-2021-06
+  loadBalancerAttributes:
+    - key: routing.http.drop_invalid_header_fields.enabled
+      value: "true"
+    {{- with .Values.accessLogsBucket }}
+    # No prefix: the bucket's policy accepts only the default path.
+    - key: access_logs.s3.enabled
+      value: "true"
+    - key: access_logs.s3.bucket
+      value: {{ . | quote }}
+    {{- end }}
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: alb-dashboards
+spec:
+  controller: ingress.k8s.aws/alb
+  parameters:
+    apiGroup: elbv2.k8s.aws
+    kind: IngressClassParams
+    name: alb-dashboards
+---
+{{- end }}
 # alb-external: on the internet. Only namespaces labelled exposure=external may use it; the
 # controller ignores the class in any other namespace, so an internal service cannot be
 # published by mistake. (A Kyverno policy repeats the rule later.)

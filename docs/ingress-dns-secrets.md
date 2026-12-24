@@ -32,6 +32,10 @@ leaves settings alone when they are missing.
 accepts only the Client VPN on port 443. It is set on ArgoCD's ingress alone, because the controller uses it for the
 whole shared load balancer. When it is empty, the controller makes an open group instead.
 
+**Who reaches Grafana.** A group on a load balancer opens everything behind it, and internal applications may have no login.
+So people who need only the dashboards get no access to the internal one: `dashboardsBalancerSecurityGroup` gives Grafana
+its own load balancer, and only the `monitoring` namespace can use it. When it is empty, Grafana shares the internal one.
+
 ## DNS: a delegated sub-zone
 
 Each environment publishes its names in its own Route 53 hosted zone, a sub-domain of the personal domain,
@@ -53,10 +57,11 @@ exposes an IP, not access. A private hosted zone would hide it; it is not built.
 
 | Class | Load balancer | Used for |
 |---|---|---|
-| `alb-internal` | internal, private subnets, one shared ALB | ArgoCD, Grafana, internal apps |
+| `alb-internal` | internal, private subnets, one shared ALB | ArgoCD, internal apps; Grafana where it has no load balancer of its own |
+| `alb-dashboards` | internal, private subnets, its own ALB | Grafana, when `dashboardsBalancerSecurityGroup` is set |
 | `alb-external` | internet-facing, public subnets, one shared ALB | the public frontend only |
 
-Both use TLS 1.2 as the minimum (TLS 1.3 preferred) and drop invalid headers. `alb-external` works only in
+All use TLS 1.2 as the minimum (TLS 1.3 preferred) and drop invalid headers. `alb-external` works only in
 namespaces labelled `exposure=external`: the controller ignores the class anywhere else, so an internal service
 cannot be published by mistake.
 

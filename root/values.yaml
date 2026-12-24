@@ -34,6 +34,10 @@ accessLogsBucket: "" # the S3 bucket for the access logs of both load balancers
 # balancer. Empty: the controller makes one that accepts any address able to reach it.
 internalBalancerSecurityGroup: ""
 
+# Optional, passed in by the infra repo: the security group that decides who reaches Grafana. Set, it
+# gives Grafana its own load balancer. Empty: Grafana shares the internal one.
+dashboardsBalancerSecurityGroup: ""
+
 # Optional. True when the infra repo has set up ArgoCD's GitHub login; creates its secret.
 argocdGithubLogin: false
 
