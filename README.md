@@ -1,7 +1,8 @@
 # eks-platform-gitops
 
-Running in `dev` since 23 December 2026, with all 18 ArgoCD applications synced and healthy. The pictures, the test results
-and what broke are in [`eks-platform-infra`](https://github.com/shravanbotuku/eks-platform-infra), the place to start.
+Built and tested in `dev` on 23 and 24 December 2026, with all 18 ArgoCD applications synced and healthy. It is now shut down
+to save cost, and is rebuilt from code when needed. The pictures, the test results and what broke are in
+[`eks-platform-infra`](https://github.com/shravanbotuku/eks-platform-infra), the place to start.
 
 Platform services, policies and tenancy for a multi-team EKS platform, deployed by ArgoCD. It is the second
 layer of the project:
